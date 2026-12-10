@@ -7,7 +7,7 @@ endif()
 project(aecl
     VERSION 0.0.1
     LANGUAGES CXX C
-    DESCRIPTION "App3d Extended Content Loader")
+    DESCRIPTION "Application Extended Content Loader")
 
 if(NOT DEFINED ACBT_LOADED)
     include(cmake/utils.cmake)

@@ -1,4 +1,4 @@
-# App3D Extended Content Loader
+# Application Extended Content Loader
 
 **AECL** is a C++ library for importing and exporting images and 3D scenes through a unified interface.   
 UMBF data structures are used as an intermediate representation for imported and exported assets. AECL does not implement the full UMBF feature set and uses an eager data model.
@@ -46,9 +46,9 @@ HEIF/AVIF images are supported for import.
 
 ### Bundled submodules
 
-- [acbt](https://repos.wusikijeronii.me/app3d/acbt)
-- [acul](https://repos.wusikijeronii.me/app3d/acul)
-- [umbf](https://repos.wusikijeronii.me/app3d/umbf)
+- [acbt](https://repos.wusikijeronii.me/acbt)
+- [acul](https://repos.wusikijeronii.me/acul)
+- [umbf](https://repos.wusikijeronii.me/umbf)
 - [OpenImageIO](https://github.com/AcademySoftwareFoundation/OpenImageIO)
 - [libheif](https://github.com/strukturag/libheif)
 - [robin-map](https://github.com/Tessil/robin-map)

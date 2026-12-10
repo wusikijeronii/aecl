@@ -329,7 +329,7 @@ namespace aecl::scene::obj
             else
             {
                 obj_stream << "mtllib ./" << acul::fs::get_filename(mtl_path) << "\n";
-                mtl_stream << "# App3D ECL MTL Exporter\n";
+                mtl_stream << "# AECL MTL Exporter\n";
             }
         }
 
