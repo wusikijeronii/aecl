@@ -30,7 +30,7 @@ void test_obj_export_texgen()
     create_generated_texture(texture, path / "tex");
     exporter.textures.push_back(target_texture(texture));
 
-    assert(exporter.save().success());
+    ACUL_ASSERT(exporter.save().success());
 
     // Embedded textures are exported directly from prepared pixels.
     unsigned char pixels[] = {17, 42, 230, 255, 100, 80, 0, 127};
@@ -44,13 +44,13 @@ void test_obj_export_texgen()
     embedded.header.type_sign = umbf::sign_block::format::image;
     embedded.blocks.push_back(acul::make_unique<umbf::Image2D>(*image));
     exporter.textures[0] = acul::move(embedded);
-    assert(exporter.save().success());
+    ACUL_ASSERT(exporter.save().success());
     auto *loader = aecl::image::get_importer_by_path(path / "tex" / "export_origin_texture_0.png");
-    assert(loader);
+    ACUL_ASSERT(loader);
     acul::vector<umbf::Image2D> restored;
-    assert(loader->load(path / "tex" / "export_origin_texture_0.png", restored));
-    assert(restored.size() == 1u && restored[0].size() == sizeof(pixels));
-    assert(acul::memcmp(restored[0].pixels, pixels, sizeof(pixels)) == 0);
+    ACUL_ASSERT(loader->load(path / "tex" / "export_origin_texture_0.png", restored));
+    ACUL_ASSERT(restored.size() == 1u && restored[0].size() == sizeof(pixels));
+    ACUL_ASSERT(acul::memcmp(restored[0].pixels, pixels, sizeof(pixels)) == 0);
     for (auto &layer : restored) layer.release_pixels();
     acul::release(loader);
 }

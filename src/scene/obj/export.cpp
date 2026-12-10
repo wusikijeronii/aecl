@@ -1,13 +1,13 @@
-#include <cinttypes>
-#include <acul/memory/shared_ptr.hpp>
 #include <acul/algorithm.hpp>
 #include <acul/io/fs/file.hpp>
 #include <acul/io/fs/path.hpp>
+#include <acul/memory/shared_ptr.hpp>
 #include <acul/string/utils.hpp>
 #include <acul/utility.hpp>
 #include <aecl/image/export.hpp>
 #include <aecl/scene/obj/export.hpp>
 #include <aecl/status.hpp>
+#include <inttypes.h>
 #include <oneapi/tbb/parallel_for.h>
 #include <umbf/ext/material/utils.hpp>
 
@@ -23,103 +23,119 @@ namespace aecl::scene::obj
         if (flags & MeshExportFlagBits::transform_swap_yz) acul::swap(pos.y, pos.z);
     }
 
-    void Exporter::write_vertices(umbf::mesh::Geometry &geometry, const acul::vector<umbf::mesh::VertexGroup> &groups,
-                                  acul::stringstream &ss)
+    static bool reverses_winding(MeshExportFlags flags)
     {
-        // v
-        for (auto &group : groups)
+        return bool(flags & MeshExportFlagBits::transform_reverse_x) ^
+               bool(flags & MeshExportFlagBits::transform_reverse_y) ^
+               bool(flags & MeshExportFlagBits::transform_reverse_z) ^
+               bool(flags & MeshExportFlagBits::transform_swap_xy) ^
+               bool(flags & MeshExportFlagBits::transform_swap_xz) ^
+               bool(flags & MeshExportFlagBits::transform_swap_yz);
+    }
+
+    acul::vector<size_t> Exporter::write_vertices(const umbf::mesh::Geometry &geometry,
+                                                  const acul::vector<umbf::mesh::VertexGroup> &groups,
+                                                  acul::stringstream &ss, size_t &position_count)
+    {
+        // A group can be empty, in which case it consumes no OBJ position index.
+        acul::vector<size_t> group_positions(groups.size());
+        for (size_t group = 0; group < groups.size(); ++group)
         {
-            auto &vertex_id = group.vertices.front();
-            amal::vec3 &pos = geometry.vertices[vertex_id].pos;
+            if (groups[group].vertices.empty()) continue;
+            auto pos = geometry.vertices[groups[group].vertices.front()].pos;
             transform_vertex(pos, mesh_flags);
             ss << "v " << pos.x << " " << pos.y << " " << pos.z << "\n";
+            group_positions[group] = ++position_count;
         }
 
-        // vt and vn
-        for (auto &vertex : geometry.vertices)
+        const bool write_uv = mesh_flags & MeshExportFlagBits::export_uv;
+        const bool write_normals = mesh_flags & MeshExportFlagBits::export_normals;
+        for (const auto &vertex : geometry.vertices)
         {
-            if (mesh_flags & MeshExportFlagBits::export_uv)
+            if (write_uv)
             {
                 auto [it, inserted] = _vt_map.emplace(vertex.uv, _vt_map.size());
                 if (inserted) ss << "vt " << vertex.uv.x << " " << vertex.uv.y << "\n";
             }
-            if (mesh_flags & MeshExportFlagBits::export_normals)
+            if (write_normals)
             {
-                auto &normal = vertex.normal;
+                auto normal = vertex.normal;
                 transform_vertex(normal, mesh_flags);
                 auto [it, inserted] = _vn_map.emplace(normal, _vn_map.size());
                 if (inserted) ss << "vn " << normal.x << " " << normal.y << " " << normal.z << "\n";
             }
         }
-
-        if ((mesh_flags & MeshExportFlagBits::transform_reverse_x) ||
-            (mesh_flags & MeshExportFlagBits::transform_reverse_y) ||
-            (mesh_flags & MeshExportFlagBits::transform_reverse_z))
-            for (auto &face : geometry.faces) acul::reverse(face.vertices.begin(), face.vertices.end());
+        return group_positions;
     }
 
-    void Exporter::write_triangles(umbf::mesh::Mesh *meta, acul::stringstream &os, const acul::vector<u32> &faces,
+    void Exporter::write_corner(acul::stringstream &stream, size_t position, const umbf::mesh::Vertex &vertex) const
+    {
+        const bool write_uv = mesh_flags & MeshExportFlagBits::export_uv;
+        const bool write_normals = mesh_flags & MeshExportFlagBits::export_normals;
+        stream << position;
+        if (write_uv || write_normals) stream << "/";
+        if (write_uv) stream << _vt_map.find(vertex.uv)->second + 1;
+        if (write_normals)
+        {
+            auto normal = vertex.normal;
+            transform_vertex(normal, mesh_flags);
+            stream << "/" << _vn_map.find(normal)->second + 1;
+        }
+        stream << " ";
+    }
+
+    void Exporter::write_triangles(const umbf::mesh::Geometry &geometry, acul::stringstream &os,
+                                   const acul::vector<u32> &faces, const acul::vector<size_t> &group_positions,
                                    const acul::vector<umbf::mesh::VertexGroup> &groups)
     {
-        const auto &m = meta->geometry;
-        acul::vector<u32> positions(m.vertices.size());
-        for (size_t g = 0; g < groups.size(); g++)
-            for (auto id : groups[g].vertices) positions[id] = g;
+        acul::vector<size_t> positions(geometry.vertices.size());
+        for (size_t group = 0; group < groups.size(); ++group)
+            for (u32 vertex : groups[group].vertices) positions[vertex] = group_positions[group];
 
-        size_t thread_count = oneapi::tbb::this_task_arena::max_concurrency();
-        acul::vector<acul::stringstream> blocks(thread_count);
+        const bool reverse = reverses_winding(mesh_flags);
+        acul::vector<acul::stringstream> blocks(oneapi::tbb::this_task_arena::max_concurrency());
         oneapi::tbb::parallel_for(
             oneapi::tbb::blocked_range<size_t>(0, faces.size()), [&](const tbb::blocked_range<size_t> &range) {
-                size_t thread_id = oneapi::tbb::this_task_arena::current_thread_index();
-                for (size_t r = range.begin(); r != range.end(); ++r)
+                auto &stream = blocks[oneapi::tbb::this_task_arena::current_thread_index()];
+                for (size_t i = range.begin(); i != range.end(); ++i)
                 {
-                    auto &face = m.faces[faces[r]];
-                    for (u32 iter = 0, current_id = face.first_vertex; iter < face.count / 3; ++iter)
+                    const auto &face = geometry.faces[faces[i]];
+                    const u32 triangle_count = face.count / 3;
+                    if (!triangle_count) continue;
+                    const auto *triangle = geometry.indices.data() + face.first_vertex;
+                    for (u32 t = 0; t < triangle_count; ++t, triangle += 3)
                     {
-                        blocks[thread_id] << "f ";
-                        for (size_t vertex_id = 0; vertex_id < 3; ++vertex_id)
-                        {
-                            auto id = m.indices[current_id + vertex_id];
-                            blocks[thread_id] << positions[id] + 1 << "/";
-                            if (mesh_flags & MeshExportFlagBits::export_uv)
-                                blocks[thread_id] << _vt_map[m.vertices[id].uv] + 1;
-                            if (mesh_flags & MeshExportFlagBits::export_normals)
-                                blocks[thread_id] << "/" << _vn_map[m.vertices[id].normal] + 1;
-                            blocks[thread_id] << " ";
-                        }
-                        blocks[thread_id] << "\n";
-                        current_id += 3;
+                        stream << "f ";
+                        for (u32 vertex : {triangle[0], triangle[reverse ? 2 : 1], triangle[reverse ? 1 : 2]})
+                            write_corner(stream, positions[vertex], geometry.vertices[vertex]);
+                        stream << "\n";
                     }
                 }
             });
         for (const auto &block : blocks) os << block.str();
     }
 
-    void Exporter::write_faces(umbf::mesh::Mesh *meta, acul::stringstream &os, const acul::vector<u32> &faces)
+    void Exporter::write_faces(const umbf::mesh::Geometry &geometry, acul::stringstream &os,
+                               const acul::vector<u32> &faces, const acul::vector<size_t> &group_positions)
     {
-        size_t thread_count = oneapi::tbb::this_task_arena::max_concurrency();
-        acul::vector<acul::stringstream> blocks(thread_count);
-        auto &origin_faces = meta->geometry.faces;
-        oneapi::tbb::parallel_for(oneapi::tbb::blocked_range<size_t>(0, faces.size()),
-                                  [&](const tbb::blocked_range<size_t> &range) {
-                                      size_t thread_id = oneapi::tbb::this_task_arena::current_thread_index();
-                                      for (size_t i = range.begin(); i != range.end(); ++i)
-                                      {
-                                          blocks[thread_id] << "f ";
-                                          for (auto &ref : origin_faces[faces[i]].vertices)
-                                          {
-                                              blocks[thread_id] << ref.group + 1 << "/";
-                                              auto &vertex = meta->geometry.vertices[ref.vertex];
-                                              if (mesh_flags & MeshExportFlagBits::export_uv)
-                                                  blocks[thread_id] << _vt_map[vertex.uv] + 1;
-                                              if (mesh_flags & MeshExportFlagBits::export_normals)
-                                                  blocks[thread_id] << "/" << _vn_map[vertex.normal] + 1;
-                                              blocks[thread_id] << " ";
-                                          }
-                                          blocks[thread_id] << "\n";
-                                      }
-                                  });
-
+        const bool reverse = reverses_winding(mesh_flags);
+        acul::vector<acul::stringstream> blocks(oneapi::tbb::this_task_arena::max_concurrency());
+        oneapi::tbb::parallel_for(
+            oneapi::tbb::blocked_range<size_t>(0, faces.size()), [&](const tbb::blocked_range<size_t> &range) {
+                auto &stream = blocks[oneapi::tbb::this_task_arena::current_thread_index()];
+                for (size_t i = range.begin(); i != range.end(); ++i)
+                {
+                    const auto &face = geometry.faces[faces[i]];
+                    if (face.vertices.size() < 3) continue;
+                    stream << "f ";
+                    for (size_t j = 0; j < face.vertices.size(); ++j)
+                    {
+                        const auto &ref = face.vertices[reverse && j ? face.vertices.size() - j : j];
+                        write_corner(stream, group_positions[ref.group], geometry.vertices[ref.vertex]);
+                    }
+                    stream << "\n";
+                }
+            });
         for (const auto &block : blocks) os << block.str();
     }
 
@@ -343,7 +359,7 @@ namespace aecl::scene::obj
         return true;
     }
 
-    u32 Exporter::write_object(const aecl::Asset &object, acul::stringstream &stream)
+    u32 Exporter::write_object(const aecl::Asset &object, acul::stringstream &stream, size_t &position_count)
     {
         umbf::ObjectInfo *descriptor = nullptr;
         for (const auto &block : object.blocks)
@@ -384,8 +400,8 @@ namespace aecl::scene::obj
         umbf::mesh::fill_vertex_groups(mesh->geometry, vertex_groups);
         if (obj_flags & ObjExportFlagBits::object_policy_groups) stream << "g " << descriptor->name << "\n";
         else if (obj_flags & ObjExportFlagBits::object_policy_objects) stream << "o " << descriptor->name << "\n";
-        auto &geometry = mesh->geometry;
-        write_vertices(geometry, vertex_groups, stream);
+        const auto &geometry = mesh->geometry;
+        const auto group_positions = write_vertices(geometry, vertex_groups, stream, position_count);
         acul::vector<acul::shared_ptr<umbf::MaterialRange>> assignes_attr;
         auto default_mat_id_it =
             acul::find_if(assignes.begin(), assignes.end(),
@@ -415,8 +431,8 @@ namespace aecl::scene::obj
                 }
             }
             if (mesh_flags & MeshExportFlagBits::export_triangulated)
-                write_triangles(mesh, stream, assign->faces, vertex_groups);
-            else write_faces(mesh, stream, assign->faces);
+                write_triangles(geometry, stream, assign->faces, group_positions, vertex_groups);
+            else write_faces(geometry, stream, assign->faces, group_positions);
         }
         return op_code;
     }
@@ -446,8 +462,9 @@ namespace aecl::scene::obj
         ss << "# AECL OBJ Exporter\n";
         acul::ofstream mtl_stream;
         u32 op_code = write_mtllib_info(mtl_stream, ss) ? 0 : AECL_OP_CODE_MATERIAL_ERROR;
-        for (auto &object : objects)
-            if (!object.blocks.empty()) op_code |= write_object(object, ss);
+        size_t position_count = 0;
+        for (const auto &object : objects)
+            if (!object.blocks.empty()) op_code |= write_object(object, ss, position_count);
 
         auto wr = acul::fs::write_by_block(path, ss.str().c_str(), 1024 * 1024);
         if (!wr.success()) return wr;

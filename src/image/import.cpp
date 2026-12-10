@@ -40,7 +40,7 @@ namespace aecl::image
             info.height = spec.height;
             info.channels = channel_names;
             image_format.bytes_per_channel = spec.pixel_bytes() / spec.nchannels;
-            assert(image_format.bytes_per_channel <= 4);
+            ACUL_ASSERT(image_format.bytes_per_channel <= 4);
             image_format.type = _format.format_types[image_format.bytes_per_channel / 2];
             info.pixels = nullptr;
             if (!load_handler)

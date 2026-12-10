@@ -12,10 +12,10 @@ void test_image_export()
 
     auto p = acul::path(env.data_dir) / "image.png";
     auto loader = aecl::image::get_importer_by_path(p);
-    assert(loader);
+    ACUL_ASSERT(loader);
     acul::vector<umbf::Image2D> images;
-    assert(loader->load(p, images));
-    assert(!images.empty());
+    ACUL_ASSERT(loader->load(p, images));
+    ACUL_ASSERT(!images.empty());
     auto &inp = images.front();
 
     acul::path op = env.output_dir;
@@ -23,57 +23,57 @@ void test_image_export()
 
     // BMP
     bmp::Params bmpp(inp, 72.0f, false);
-    assert(bmp::save(op / "image_export.bmp", bmpp));
+    ACUL_ASSERT(bmp::save(op / "image_export.bmp", bmpp));
 
     // GIF
     gif::Params gifp(images);
-    assert(gif::save(op / "image_export.gif", gifp));
+    ACUL_ASSERT(gif::save(op / "image_export.gif", gifp));
 
     // HDR
     hdr::Params hdrp(inp);
-    assert(hdr::save(op / "image_export.hdr", hdrp));
+    ACUL_ASSERT(hdr::save(op / "image_export.hdr", hdrp));
 
     // JPEG
     jpeg::Params jpegp(inp);
-    assert(jpeg::save(op / "image_export.jpg", jpegp));
+    ACUL_ASSERT(jpeg::save(op / "image_export.jpg", jpegp));
 
     // OpenEXR
     openexr::Params openEXRp(images);
-    assert(openexr::save(op / "image_export.exr", openEXRp, 2));
+    ACUL_ASSERT(openexr::save(op / "image_export.exr", openEXRp, 2));
 
     // PNG
     png::Params pngp(inp);
-    assert(png::save(op / "image_export.png", pngp, 1));
+    ACUL_ASSERT(png::save(op / "image_export.png", pngp, 1));
 
     // PNM
     pnm::Params pnmp(inp);
-    assert(pnm::save(op / "image_export.ppm", pnmp));
+    ACUL_ASSERT(pnm::save(op / "image_export.ppm", pnmp));
 
     // Targa
     targa::Params targap(inp);
-    assert(targa::save(op / "image_export.tga", targap));
+    ACUL_ASSERT(targa::save(op / "image_export.tga", targap));
 
     // TIFF
     tiff::Params tiffp(images);
-    assert(tiff::save(op / "image_export.tiff", tiffp, 1));
+    ACUL_ASSERT(tiff::save(op / "image_export.tiff", tiffp, 1));
 
     // WebP
     webp::Params webpp(inp);
-    assert(webp::save(op / "image_export.webp", webpp));
+    ACUL_ASSERT(webp::save(op / "image_export.webp", webpp));
 
     // UMBF
     aecl::image::umbf::Params umbfp{inp};
     const auto umbf_path = op / "image_export.umia";
-    assert(aecl::image::umbf::save(umbf_path, umbfp));
+    ACUL_ASSERT(aecl::image::umbf::save(umbf_path, umbfp));
     auto umbf_loader = aecl::image::get_importer_by_path(umbf_path);
-    assert(umbf_loader);
+    ACUL_ASSERT(umbf_loader);
     acul::vector<::umbf::Image2D> restored_images;
-    assert(umbf_loader->load(umbf_path, restored_images));
-    assert(restored_images.size() == 1u);
+    ACUL_ASSERT(umbf_loader->load(umbf_path, restored_images));
+    ACUL_ASSERT(restored_images.size() == 1u);
     const auto &restored = restored_images.front();
-    assert(restored.width == inp.width && restored.height == inp.height && restored.channels == inp.channels &&
+    ACUL_ASSERT(restored.width == inp.width && restored.height == inp.height && restored.channels == inp.channels &&
            restored.format == inp.format && restored.size() == inp.size());
-    assert(acul::memcmp(restored.pixels, inp.pixels, inp.size()) == 0);
+    ACUL_ASSERT(acul::memcmp(restored.pixels, inp.pixels, inp.size()) == 0);
     restored_images.front().release_pixels();
     acul::release(umbf_loader);
 

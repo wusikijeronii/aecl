@@ -131,7 +131,7 @@ namespace aecl::image
 
     bool openexr::save(const acul::string &path, Params &op, u8 dst_bit)
     {
-        assert(dst_bit == 2 || dst_bit == 4);
+        ACUL_ASSERT(dst_bit == 2 || dst_bit == 4);
         acul::vector<acul::unique_ptr<void>> tmp;
         acul::vector<void *> pixels;
         pixels.reserve(op.images.size());
@@ -141,8 +141,8 @@ namespace aecl::image
         u32 max_width = 0, max_height = 0;
         for (const auto &image : op.images)
         {
-            max_width = acul::max(max_width, image.width);
-            max_height = acul::max(max_height, image.height);
+            max_width = amal::max(max_width, image.width);
+            max_height = amal::max(max_height, image.height);
         }
         ::umbf::ImageFormat dst_format = {op.format.format_types[dst_bit / 2], dst_bit};
         const OIIO::TypeDesc dst_type = umbf_format_to_oiio(dst_format);
@@ -178,7 +178,7 @@ namespace aecl::image
 
     bool png::save(const acul::string &path, Params &pp, u8 dst_bit)
     {
-        assert(dst_bit == 1 || dst_bit == 2);
+        ACUL_ASSERT(dst_bit == 1 || dst_bit == 2);
         acul::unique_ptr<void> tmp;
         void *pixels = pp.image.pixels;
         const ::umbf::ImageFormat dst_format = {pp.format.format_types[dst_bit / 2], dst_bit};
@@ -256,7 +256,7 @@ namespace aecl::image
         pixels.reserve(tp.images.size());
         auto *c_path = path.c_str();
         std::unique_ptr<OIIO::ImageOutput> out = OIIO::ImageOutput::create(c_path);
-        assert(out);
+        ACUL_ASSERT(out);
         acul::vector<OIIO::ImageSpec> specs;
         const ::umbf::ImageFormat dst_format = {tp.format.format_types[dst_bit / 2], dst_bit};
         const OIIO::TypeDesc dst_type = umbf_format_to_oiio(dst_format);

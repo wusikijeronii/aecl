@@ -1,5 +1,4 @@
 #include "env.hpp"
-#include <cassert>
 #include <umbf/ext/image/image.hpp>
 #include <umbf/ext/material/material.hpp>
 #include <umbf/ext/scene/scene.hpp>
@@ -16,7 +15,7 @@ void create_test_environment(test_environment &env)
 
     const char *data_dir = getenv("TEST_DATA_DIR");
     const char *output_dir = getenv("TEST_OUTPUT_DIR");
-    assert(data_dir && output_dir);
+    ACUL_ASSERT(data_dir && output_dir);
 
     env.data_dir = data_dir;
     env.output_dir = output_dir;

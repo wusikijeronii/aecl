@@ -57,7 +57,7 @@ void test_obj_export_multimat()
             object = acul::make_shared<umbf::ObjectInfo>(*static_cast<umbf::ObjectInfo *>(block.get()));
             break;
         }
-    assert(object);
+    ACUL_ASSERT(object);
     u64 materials_ids[2];
     create_multi_materials(exporter.materials, object->id, materials_ids);
     // Materials assignments
@@ -77,5 +77,5 @@ void test_obj_export_multimat()
 
     auto state = exporter.save();
     exporter.clear();
-    assert(state.success());
+    ACUL_ASSERT(state.success());
 }

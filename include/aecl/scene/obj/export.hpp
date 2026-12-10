@@ -61,17 +61,22 @@ namespace aecl::scene::obj
         acul::hashmap<u64, MaterialRef> _material_map;
         bool _all_materials_exist = true;
 
-        AECL_NO_EXPORT void write_vertices(umbf::mesh::Geometry &geometry, const acul::vector<umbf::mesh::VertexGroup> &groups,
-                            acul::stringstream &ss);
-        AECL_NO_EXPORT void write_faces(umbf::mesh::Mesh *meta, acul::stringstream &os, const acul::vector<u32> &faces);
-        AECL_NO_EXPORT void write_triangles(umbf::mesh::Mesh *meta, acul::stringstream &os, const acul::vector<u32> &faces,
-                             const acul::vector<umbf::mesh::VertexGroup> &groups);
+        AECL_NO_EXPORT void write_corner(acul::stringstream &stream, size_t position,
+                                         const umbf::mesh::Vertex &vertex) const;
+        AECL_NO_EXPORT acul::vector<size_t> write_vertices(const umbf::mesh::Geometry &geometry,
+                                                            const acul::vector<umbf::mesh::VertexGroup> &groups,
+                                                            acul::stringstream &ss, size_t &position_count);
+        AECL_NO_EXPORT void write_faces(const umbf::mesh::Geometry &geometry, acul::stringstream &os,
+                                        const acul::vector<u32> &faces, const acul::vector<size_t> &group_positions);
+        AECL_NO_EXPORT void write_triangles(const umbf::mesh::Geometry &geometry, acul::stringstream &os,
+                                            const acul::vector<u32> &faces, const acul::vector<size_t> &group_positions,
+                                            const acul::vector<umbf::mesh::VertexGroup> &groups);
         AECL_NO_EXPORT bool write_texture(acul::stringstream &os, const acul::string &token, u64 texture_id);
 
         AECL_NO_EXPORT bool write_material(const umbf::MaterialBinding *material_info, const umbf::Material *material,
                             acul::ostream &os);
         AECL_NO_EXPORT bool write_mtllib_info(acul::ofstream &mtl_stream, acul::stringstream &obj_stream);
         AECL_NO_EXPORT bool write_mtl(acul::ofstream &stream);
-        AECL_NO_EXPORT u32 write_object(const Asset &object, acul::stringstream &stream);
+        AECL_NO_EXPORT u32 write_object(const Asset &object, acul::stringstream &stream, size_t &position_count);
     };
 } // namespace aecl::scene::obj

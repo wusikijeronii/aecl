@@ -1,22 +1,21 @@
-#include <acul/memory/unique_ptr.hpp>
 #include <acul/algorithm.hpp>
-#include <acul/utility.hpp>
 #include <acul/functional/unique_function.hpp>
 #include <acul/hash/hl_hashmap.hpp>
 #include <acul/io/fs/file.hpp>
 #include <acul/io/fs/path.hpp>
+#include <acul/memory/unique_ptr.hpp>
 #include <acul/string/string_view_pool.hpp>
-#include <amal/common.hpp>
+#include <acul/utility.hpp>
 #include <aecl/scene/obj/import.hpp>
 #include <aecl/scene/utils.hpp>
 #include <aecl/status.hpp>
+#include <amal/common.hpp>
 #include <oneapi/tbb/parallel_sort.h>
 #include <umbf/ext/image/image.hpp>
 #include <umbf/ext/material/material.hpp>
 #include <umbf/version.h>
-#include "geom.cpp_"
-#include "mat.cpp_"
-#include "umbf/umbf.hpp"
+#include "geom.hpp"
+#include "mat.hpp"
 
 namespace aecl::scene::obj
 {
