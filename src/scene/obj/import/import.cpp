@@ -19,24 +19,24 @@
 
 namespace aecl::scene::obj
 {
-    inline int get_group_range_end(int start_index, int range_end, ParseDataRead &data)
+    inline int get_group_range_end(int start_index, int range_end, parse_data_read &data)
     {
         for (size_t i = start_index; i < data.f.size(); ++i)
             if (data.f[i].index >= range_end) return i;
         return data.f.size();
     }
 
-    using namespace umbf::mesh;
+    using namespace umbf::scene;
 
-    struct GroupRange
+    struct group_range
     {
         int start_index;
         int range_end;
         acul::string name;
-        acul::unique_ptr<Mesh> mesh;
+        acul::unique_ptr<mesh> mesh;
     };
 
-    amal::vec3 calculate_normal(const ParseDataRead &data, const acul::vector<amal::ivec3> &__restrict in_face)
+    amal::vec3 calculate_normal(const parse_data_read &data, const acul::vector<amal::ivec3> &__restrict in_face)
     {
         if (in_face.empty()) return {};
         amal::vec3 normal{0.0f};
@@ -52,9 +52,9 @@ namespace aecl::scene::obj
         return amal::normalize(normal);
     }
 
-    void add_vertex_to_face(const ParseDataRead &data, u32 vertex_group_id, u32 current,
-                            acul::hl_hashmap<amal::ivec3, u32> &vtn_map, const amal::ivec3 &vtn, Geometry &m,
-                            Face &face)
+    void add_vertex_to_face(const parse_data_read &data, u32 vertex_group_id, u32 current,
+                            acul::hl_hashmap<amal::ivec3, u32> &vtn_map, const amal::ivec3 &vtn, geometry &m,
+                            face &face)
     {
         auto [it, inserted] = vtn_map.emplace(vtn, vtn_map.size());
         if (inserted)
@@ -64,16 +64,16 @@ namespace aecl::scene::obj
             auto &vertex = m.vertices.back();
             if (vtn.y > 0 && static_cast<size_t>(vtn.y) <= data.vt.size()) vertex.uv = data.vt[vtn.y - 1].value;
             vertex.normal = vtn.z > 0 && (int)data.vn.size() >= vtn.z ? data.vn[vtn.z - 1].value : face.normal;
-            m.aabb.min = amal::min(m.aabb.min, vertex.pos);
-            m.aabb.max = amal::max(m.aabb.max, vertex.pos);
+            m.bounds.min = amal::min(m.bounds.min, vertex.pos);
+            m.bounds.max = amal::max(m.bounds.max, vertex.pos);
         }
         else face.vertices.emplace_back(vertex_group_id, it->second);
     }
 
-    void add_vertex_to_face(const ParseDataRead &data, u32 vertex_group_id, u32 current,
-                            acul::vector<VertexGroup> &groups, const amal::ivec3 &vtn, Geometry &m, Face &face)
+    void add_vertex_to_face(const parse_data_read &data, u32 vertex_group_id, u32 current,
+                            acul::vector<vertex_group> &groups, const amal::ivec3 &vtn, geometry &m, face &face)
     {
-        Vertex vertex{data.v[current].value};
+        vertex vertex{data.v[current].value};
         if (vtn.y > 0 && static_cast<size_t>(vtn.y) <= data.vt.size()) vertex.uv = data.vt[vtn.y - 1].value;
         if (vtn.z > 0 && (int)data.vn.size() >= vtn.z) vertex.normal = data.vn[vtn.z - 1].value;
         else vertex.normal = face.normal;
@@ -85,16 +85,16 @@ namespace aecl::scene::obj
             vgv.emplace_back(m.vertices.size());
             face.vertices.emplace_back(vertex_group_id, static_cast<u32>(m.vertices.size()));
             m.vertices.emplace_back(vertex);
-            m.aabb.min = amal::min(m.aabb.min, vertex.pos);
-            m.aabb.max = amal::max(m.aabb.max, vertex.pos);
+            m.bounds.min = amal::min(m.bounds.min, vertex.pos);
+            m.bounds.max = amal::max(m.bounds.max, vertex.pos);
         }
         else face.vertices.emplace_back(vertex_group_id, *it);
     }
 
-    void index_mesh(size_t face_count, const ParseDataRead &data, GroupRange &group)
+    void index_mesh(size_t face_count, const parse_data_read &data, group_range &group)
     {
         acul::hl_hashmap<amal::ivec3, u32> vtn_map;
-        acul::vector<VertexGroup> vertex_groups;
+        acul::vector<vertex_group> vertex_groups;
         const bool use_normals = !data.vn.empty();
         if (use_normals) vtn_map.reserve(data.v.size());
         else vertex_groups.resize(data.v.size());
@@ -118,7 +118,7 @@ namespace aecl::scene::obj
         }
     }
 
-    bool parse_mtl(const acul::string &filename, acul::vector<Material> &materials)
+    bool parse_mtl(const acul::string &filename, acul::vector<material> &materials)
     {
         acul::vector<char> buffer;
         auto success = acul::fs::read_binary(filename, buffer);
@@ -128,16 +128,16 @@ namespace aecl::scene::obj
         pool.reserve(buffer.size() / 40);
         acul::fill_line_buffer(buffer.data(), buffer.size(), pool);
 
-        // Process each line from the buffer
+        // process each line from the buffer
         int material_index = -1;
         int line_index = 1;
         for (const auto &line : pool) parse_mtl_line(line, materials, material_index, line_index++);
         return true;
     }
 
-    void convert_to_materials(const acul::string &base_path, const acul::vector<Material> &mtl_list,
-                              acul::hl_hashmap<acul::string, int> &mat_map, acul::vector<Asset> &materials,
-                              acul::vector<Asset> &images)
+    void convert_to_materials(const acul::string &base_path, const acul::vector<material> &mtl_list,
+                              acul::hl_hashmap<acul::string, int> &mat_map, acul::vector<asset> &materials,
+                              acul::vector<asset> &images)
     {
         acul::hl_hashmap<acul::string, size_t> tex_map;
         mat_map.reserve(mtl_list.size());
@@ -147,15 +147,15 @@ namespace aecl::scene::obj
         {
             auto &mtl = mtl_list[i];
             auto [mat_it, is_mat_inserted] = mat_map.emplace(mtl.name, i);
-            auto mat = acul::make_unique<umbf::Material>();
-            if (mtl.map_Kd.path.empty()) mat->albedo.rgb = mtl.Kd.value;
+            auto mat = acul::make_unique<umbf::material>();
+            if (mtl.map_Kd.path.empty()) mat->albedo.rgb = mtl.kd.value;
             else
             {
                 acul::string parsed_path = acul::fs::replace_filename(base_path, mtl.map_Kd.path);
                 auto [it, inserted] = tex_map.insert({parsed_path, images.size()});
                 if (inserted)
                 {
-                    auto target = acul::make_unique<umbf::Target>();
+                    auto target = acul::make_unique<umbf::target>();
                     target->header.vendor_sign = UMBF_VENDOR_ID;
                     target->header.vendor_version = UMBF_VERSION;
                     target->header.type_sign = umbf::sign_block::format::image;
@@ -173,11 +173,11 @@ namespace aecl::scene::obj
             auto &mat_rc = materials[i];
             create_asset_structure(mat_rc, umbf::sign_block::format::material);
             mat_rc.blocks.push_back(acul::move(mat));
-            mat_rc.blocks.push_back(acul::make_unique<umbf::MaterialBinding>(generator(), mat_it->first));
+            mat_rc.blocks.push_back(acul::make_unique<umbf::material_binding>(generator(), mat_it->first));
         }
     }
 
-    void copy_write_data(ParseDataWrite &src, ParseDataRead &dst)
+    void copy_write_data(parse_data_write &src, parse_data_read &dst)
     {
         oneapi::tbb::parallel_sort(src.v.begin(), src.v.end());
         oneapi::tbb::parallel_sort(src.vn.begin(), src.vn.end());
@@ -193,7 +193,7 @@ namespace aecl::scene::obj
         dst.use_mtl.assign(src.use_mtl.begin(), src.use_mtl.end());
     }
 
-    void create_group_ranges(ParseDataRead &data, acul::vector<GroupRange> &groups)
+    void create_group_ranges(parse_data_read &data, acul::vector<group_range> &groups)
     {
         groups.reserve(data.g.size() + 1);
 
@@ -218,10 +218,10 @@ namespace aecl::scene::obj
 
     static void assign_materials_to_groups(
         // in
-        const ParseDataRead &data, const acul::vector<GroupRange> &groups,
+        const parse_data_read &data, const acul::vector<group_range> &groups,
         const acul::hl_hashmap<acul::string, int> &mat_map,
         // out
-        acul::vector<Asset> &materials, acul::vector<acul::vector<u32>> &ranges, acul::string &error)
+        acul::vector<asset> &materials, acul::vector<acul::vector<u32>> &ranges, acul::string &error)
     {
         if (data.use_mtl.size() == 0) return;
         int um_id = 0;
@@ -239,27 +239,27 @@ namespace aecl::scene::obj
                     ranges[g].emplace_back(um_id);
                     auto it = mat_map.find(data.use_mtl[um_id].value);
                     if (it == mat_map.end())
-                        error = acul::format("Can't find material in library: %s", data.use_mtl[um_id].value.c_str());
+                        error = acul::format("can't find material in library: %s", data.use_mtl[um_id].value.c_str());
                     else
                     {
                         auto &material = materials[it->second];
                         if (material.blocks.empty())
                         {
-                            error = "Material resource is empty";
+                            error = "material resource is empty";
                             continue;
                         }
-                        umbf::MaterialBinding *binding = nullptr;
+                        umbf::material_binding *binding = nullptr;
                         for (const auto &block : material.blocks)
                         {
                             if (block && block->signature() == umbf::sign_block::material_info)
                             {
-                                binding = static_cast<umbf::MaterialBinding *>(block.get());
+                                binding = static_cast<umbf::material_binding *>(block.get());
                                 break;
                             }
                         }
                         if (!binding)
                         {
-                            error = "Material binding block is missing";
+                            error = "material binding block is missing";
                             continue;
                         }
                         auto &assignments = binding->assignments;
@@ -271,9 +271,9 @@ namespace aecl::scene::obj
         }
     }
 
-    void assign_ranges_to_objects(ParseDataRead &data, const acul::vector<acul::vector<u32>> &ranges,
-                                  acul::hl_hashmap<acul::string, int> &mat_map, const acul::vector<GroupRange> &groups,
-                                  acul::vector<Asset> &objects)
+    void assign_ranges_to_objects(parse_data_read &data, const acul::vector<acul::vector<u32>> &ranges,
+                                  acul::hl_hashmap<acul::string, int> &mat_map, const acul::vector<group_range> &groups,
+                                  acul::vector<asset> &objects)
     {
         for (size_t gr = 0; gr < ranges.size(); ++gr)
         {
@@ -292,7 +292,7 @@ namespace aecl::scene::obj
                         for (; f < (int)data.f.size() && data.f[f].index < m_next; ++f);
                     else
                     {
-                        auto meta = acul::make_unique<umbf::MaterialRange>();
+                        auto meta = acul::make_unique<umbf::material_range>();
                         meta->mat_id = it->second;
                         for (; f < (int)data.f.size() && data.f[f].index < m_next; ++f)
                             meta->faces.push_back(f - group.start_index);
@@ -303,19 +303,19 @@ namespace aecl::scene::obj
         }
     }
 
-    struct ImportCtx
+    struct import_ctx
     {
-        ParseDataRead data;
+        parse_data_read data;
         acul::string mtllib;
-        acul::vector<GroupRange> groups;
+        acul::vector<group_range> groups;
     };
 
-    Importer::~Importer() { acul::release(_ctx); }
+    importer::~importer() { acul::release(_ctx); }
 
-    acul::op_result Importer::read_source()
+    acul::op_result importer::read_source()
     {
-        _ctx = acul::alloc<ImportCtx>();
-        ParseDataWrite parsed;
+        _ctx = acul::alloc<import_ctx>();
+        parse_data_write parsed;
         auto result = acul::fs::read_by_block(_path, [&parsed](char *data, size_t size) {
             acul::string_view_pool<char> pool;
             pool.reserve(size / 40);
@@ -332,14 +332,14 @@ namespace aecl::scene::obj
         return result;
     }
 
-    void Importer::build_geometry()
+    void importer::build_geometry()
     {
         create_group_ranges(_ctx->data, _ctx->groups);
-        // Index Groups
+        // index groups
         for (auto &group : _ctx->groups)
         {
             const size_t face_count = group.range_end - group.start_index;
-            group.mesh = acul::make_unique<Mesh>();
+            group.mesh = acul::make_unique<mesh>();
             auto &m = group.mesh->geometry;
             index_mesh(face_count, _ctx->data, group);
             acul::vector<acul::vector<u32>> ires(face_count);
@@ -361,16 +361,16 @@ namespace aecl::scene::obj
             _objects.emplace_back();
             auto &object = _objects.back();
             create_asset_structure(object, umbf::sign_block::format::none);
-            object.blocks.push_back(acul::make_unique<umbf::ObjectInfo>(acul::id_gen()(), group.name));
+            object.blocks.push_back(acul::make_unique<umbf::scene::object_info>(acul::id_gen()(), group.name));
             object.blocks.push_back(acul::move(group.mesh));
         }
     }
 
-    acul::op_result Importer::load_materials()
+    acul::op_result importer::load_materials()
     {
         if (_ctx->mtllib.empty()) return acul::make_op_success();
         _error.clear();
-        acul::vector<Material> mtl_materials;
+        acul::vector<material> mtl_materials;
         acul::path mtl_path = acul::path(_path).parent_path() / _ctx->mtllib;
         if (!parse_mtl(mtl_path, mtl_materials))
         {

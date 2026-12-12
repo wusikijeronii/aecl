@@ -3,7 +3,7 @@
 
 struct test_environment
 {
-    umbf::registry::HashResolver resolver;
+    umbf::registry::hashmap_resolver resolver;
     acul::string data_dir;
     acul::string output_dir;
 

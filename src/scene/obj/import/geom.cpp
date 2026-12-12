@@ -3,7 +3,7 @@
 
 namespace aecl::scene::obj
 {
-    void parse_line(ParseDataWrite &data, acul::string_view line, int line_index)
+    void parse_line(parse_data_write &data, acul::string_view line, int line_index)
     {
         if (line[0] == '\0' || line[0] == '#') return;
         const char *token = line.data();
@@ -49,12 +49,12 @@ namespace aecl::scene::obj
             {
                 int v_id{0}, vt_id{0}, vn_id{0};
                 if (!(acul::stoi(token, v_id))) break;
-                // Handle negative indices
+                // handle negative indices
                 if (v_id < 0) v_id += data.v.size() + 1;
 
                 if (v_id > 0)
                 {
-                    // Changed this section
+                    // changed this section
                     if (*token == '/')
                     {
                         ++token;
@@ -69,7 +69,7 @@ namespace aecl::scene::obj
                     }
                     vtn->emplace_back(v_id, vt_id, vn_id);
 
-                    // Skip spaces
+                    // skip spaces
                     while (acul::is_space(*token)) ++token;
                 }
                 else break;

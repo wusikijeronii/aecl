@@ -7,24 +7,24 @@
 namespace aecl::image
 {
     /**
-     * @brief Abstract base class for image loaders.
+     * @brief abstract base class for image loaders.
      *
-     * Defines the interface for classes responsible for loading images. Derived classes must implement
+     * defines the interface for classes responsible for loading images. derived classes must implement
      * the load method to provide specific loading functionality.
      */
-    class ILoader
+    class loader
     {
     public:
-        virtual ~ILoader() = default;
+        virtual ~loader() = default;
 
         /**
-         * @brief Load images from a given file path.
+         * @brief load images from a given file path.
          *
-         * @param path Filesystem path to the image.
-         * @param images Vector to store the loaded image data.
-         * @return True if the image is successfully loaded, false otherwise.
+         * @param path filesystem path to the image.
+         * @param images vector to store the loaded image data.
+         * @return true if the image is successfully loaded, false otherwise.
          */
-        virtual bool load(const acul::string &path, acul::vector<::umbf::Image2D> &images) = 0;
+        virtual bool load(const acul::string &path, acul::vector<::umbf::image2d> &images) = 0;
 
         const acul::string &error() const { return _error; }
 
@@ -32,168 +32,157 @@ namespace aecl::image
         acul::string _error;
     };
 
-    class OIIOLoader : public ILoader
+    class oiio_loader : public loader
     {
     public:
-        OIIOLoader(Format format) : _format(format) {}
+        oiio_loader(format format) : _format(format) {}
 
         /**
-         * @brief Load images from a given file path using OIIO.
+         * @brief load images from a given file path using OIIO.
          *
-         * @param path Filesystem path to the image.
-         * @param images Vector to store the loaded image data.
-         * @return True if the image is successfully loaded, false otherwise.
+         * @param path filesystem path to the image.
+         * @param images vector to store the loaded image data.
+         * @return true if the image is successfully loaded, false otherwise.
          */
-        virtual bool load(const acul::string &path, acul::vector<::umbf::Image2D> &images) override;
+        virtual bool load(const acul::string &path, acul::vector<::umbf::image2d> &images) override;
 
     protected:
-        Format _format;
+        format _format;
 
         static bool
         load_image(const std::unique_ptr<OIIO::ImageInput> &inp, int subimage,
                    acul::unique_function<bool(const std::unique_ptr<OIIO::ImageInput> &, int, int, void *, size_t)>
                        load_handler,
-                   ::umbf::Image2D &info);
+                   ::umbf::image2d &info);
     };
 
-    class BMPLoader final : public OIIOLoader
+    class bmp_loader final : public oiio_loader
     {
     public:
-        BMPLoader()
-            : OIIOLoader(
-                  {FormatFlagBits::bit8 | FormatFlagBits::alpha,
-                   {::umbf::ImageFormat::Type::uint, ::umbf::ImageFormat::Type::none, ::umbf::ImageFormat::Type::none}})
+        bmp_loader()
+            : oiio_loader({format_flags::bit8 | format_flags::alpha,
+                           {::umbf::image_type::uint, ::umbf::image_type::none, ::umbf::image_type::none}})
         {
         }
     };
 
-    class GIFLoader final : public OIIOLoader
+    class gif_loader final : public oiio_loader
     {
     public:
-        GIFLoader()
-            : OIIOLoader(
-                  {FormatFlagBits::bit8 | FormatFlagBits::multilayer,
-                   {::umbf::ImageFormat::Type::uint, ::umbf::ImageFormat::Type::none, ::umbf::ImageFormat::Type::none}})
+        gif_loader()
+            : oiio_loader({format_flags::bit8 | format_flags::multilayer,
+                           {::umbf::image_type::uint, ::umbf::image_type::none, ::umbf::image_type::none}})
         {
         }
     };
 
-    class HDRLoader final : public OIIOLoader
+    class hdr_loader final : public oiio_loader
     {
     public:
-        HDRLoader()
-            : OIIOLoader({FormatFlagBits::bit16 | FormatFlagBits::bit32,
-                          {::umbf::ImageFormat::Type::none, ::umbf::ImageFormat::Type::sfloat,
-                           ::umbf::ImageFormat::Type::sfloat}})
+        hdr_loader()
+            : oiio_loader({format_flags::bit16 | format_flags::bit32,
+                           {::umbf::image_type::none, ::umbf::image_type::sfloat, ::umbf::image_type::sfloat}})
         {
         }
     };
 
-    class HEIFLoader final : public OIIOLoader
+    class heif_loader final : public oiio_loader
     {
     public:
-        HEIFLoader()
-            : OIIOLoader(
-                  {FormatFlagBits::bit8 | FormatFlagBits::alpha | FormatFlagBits::multilayer | FormatFlagBits::read_only,
-                   {::umbf::ImageFormat::Type::uint, ::umbf::ImageFormat::Type::none, ::umbf::ImageFormat::Type::none}})
+        heif_loader()
+            : oiio_loader(
+                  {format_flags::bit8 | format_flags::alpha | format_flags::multilayer | format_flags::read_only,
+                   {::umbf::image_type::uint, ::umbf::image_type::none, ::umbf::image_type::none}})
         {
         }
     };
 
-    class JPEGLoader final : public OIIOLoader
+    class jpeg_loader final : public oiio_loader
     {
     public:
-        JPEGLoader()
-            : OIIOLoader(
-                  {FormatFlagBits::bit8,
-                   {::umbf::ImageFormat::Type::uint, ::umbf::ImageFormat::Type::none, ::umbf::ImageFormat::Type::none}})
+        jpeg_loader()
+            : oiio_loader(
+                  {format_flags::bit8, {::umbf::image_type::uint, ::umbf::image_type::none, ::umbf::image_type::none}})
         {
         }
     };
 
-    class OpenEXRLoader final : public OIIOLoader
+    class open_exr_loader final : public oiio_loader
     {
     public:
-        OpenEXRLoader()
-            : OIIOLoader(
-                  {FormatFlagBits::bit16 | FormatFlagBits::bit32 | FormatFlagBits::alpha | FormatFlagBits::multilayer,
-                   {::umbf::ImageFormat::Type::none, ::umbf::ImageFormat::Type::sfloat,
-                    ::umbf::ImageFormat::Type::sfloat}})
+        open_exr_loader()
+            : oiio_loader({format_flags::bit16 | format_flags::bit32 | format_flags::alpha | format_flags::multilayer,
+                           {::umbf::image_type::none, ::umbf::image_type::sfloat, ::umbf::image_type::sfloat}})
         {
         }
     };
 
-    class PNGLoader final : public OIIOLoader
+    class png_loader final : public oiio_loader
     {
     public:
-        PNGLoader()
-            : OIIOLoader(
-                  {FormatFlagBits::bit8 | FormatFlagBits::bit16 | FormatFlagBits::alpha,
-                   {::umbf::ImageFormat::Type::uint, ::umbf::ImageFormat::Type::uint, ::umbf::ImageFormat::Type::none}})
+        png_loader()
+            : oiio_loader({format_flags::bit8 | format_flags::bit16 | format_flags::alpha,
+                           {::umbf::image_type::uint, ::umbf::image_type::uint, ::umbf::image_type::none}})
         {
         }
     };
 
-    class PBMLoader final : public OIIOLoader
+    class pbm_loader final : public oiio_loader
     {
     public:
-        PBMLoader()
-            : OIIOLoader(
-                  {FormatFlagBits::bit8,
-                   {::umbf::ImageFormat::Type::uint, ::umbf::ImageFormat::Type::none, ::umbf::ImageFormat::Type::none}})
+        pbm_loader()
+            : oiio_loader(
+                  {format_flags::bit8, {::umbf::image_type::uint, ::umbf::image_type::none, ::umbf::image_type::none}})
         {
         }
     };
 
-    class TargaLoader final : public OIIOLoader
+    class targa_loader final : public oiio_loader
     {
     public:
-        TargaLoader()
-            : OIIOLoader(
-                  {FormatFlagBits::bit8 | FormatFlagBits::bit16 | FormatFlagBits::alpha | FormatFlagBits::read_only,
-                   {::umbf::ImageFormat::Type::uint, ::umbf::ImageFormat::Type::uint, ::umbf::ImageFormat::Type::none}})
+        targa_loader()
+            : oiio_loader({format_flags::bit8 | format_flags::bit16 | format_flags::alpha | format_flags::read_only,
+                           {::umbf::image_type::uint, ::umbf::image_type::uint, ::umbf::image_type::none}})
         {
         }
     };
 
-    class TIFFLoader final : public OIIOLoader
+    class tiff_loader final : public oiio_loader
     {
     public:
-        TIFFLoader()
-            : OIIOLoader({FormatFlagBits::bit8 | FormatFlagBits::bit16 | FormatFlagBits::bit32 | FormatFlagBits::alpha |
-                              FormatFlagBits::multilayer,
-                          {::umbf::ImageFormat::Type::uint, ::umbf::ImageFormat::Type::uint,
-                           ::umbf::ImageFormat::Type::sfloat}})
+        tiff_loader()
+            : oiio_loader({format_flags::bit8 | format_flags::bit16 | format_flags::bit32 | format_flags::alpha |
+                               format_flags::multilayer,
+                           {::umbf::image_type::uint, ::umbf::image_type::uint, ::umbf::image_type::sfloat}})
         {
         }
     };
 
-    class WebPLoader final : public OIIOLoader
+    class webp_loader final : public oiio_loader
     {
     public:
-        WebPLoader()
-            : OIIOLoader(
-                  {FormatFlagBits::bit8 | FormatFlagBits::alpha,
-                   {::umbf::ImageFormat::Type::uint, ::umbf::ImageFormat::Type::none, ::umbf::ImageFormat::Type::none}})
+        webp_loader()
+            : oiio_loader({format_flags::bit8 | format_flags::alpha,
+                           {::umbf::image_type::uint, ::umbf::image_type::none, ::umbf::image_type::none}})
         {
         }
     };
 
-    class UMBFLoader final : public ILoader
+    class umbf_loader final : public loader
     {
     public:
         /**
-         * @brief Load asset images from a given file path.
+         * @brief load asset images from a given file path.
          *
-         * @param path Filesystem path to the image.
-         * @param images Vector to store the loaded image data.
-         * @return True if the image is successfully loaded, false otherwise.
+         * @param path filesystem path to the image.
+         * @param images vector to store the loaded image data.
+         * @return true if the image is successfully loaded, false otherwise.
          */
-        virtual bool load(const acul::string &path, acul::vector<::umbf::Image2D> &images) override;
+        virtual bool load(const acul::string &path, acul::vector<::umbf::image2d> &images) override;
 
     private:
         u32 _checksum = 0;
     };
 
-    AECL_EXPORT ILoader *get_importer_by_path(const acul::string &path);
+    AECL_EXPORT loader *get_importer_by_path(const acul::string &path);
 } // namespace aecl::image

@@ -10,16 +10,17 @@ void test_obj_export_texture()
     test_environment env;
     create_test_environment(env);
     using namespace aecl::scene;
-    obj::Exporter exporter(acul::path(env.output_dir) / "export_origin.obj");
+    obj::exporter exporter(acul::path(env.output_dir) / "export_origin.obj");
     exporter.mesh_flags =
-        MeshExportFlagBits::export_normals | MeshExportFlagBits::export_uv | MeshExportFlagBits::transform_reverse_y;
-    exporter.obj_flags = obj::ObjExportFlagBits::object_policy_groups | obj::ObjExportFlagBits::materials_pbr;
-    exporter.material_flags = MaterialExportFlags::texture_copy;
+        mesh_export_flags::export_normals | mesh_export_flags::export_uv | mesh_export_flags::transform_reverse_y;
+    exporter.mesh_policy = obj::export_mesh_policy::groups;
+    exporter.material_policy = obj::export_material_policy::pbr;
+    exporter.material_flags = material_export_flags::texture_copy;
 
     create_objects(exporter.objects);
-    auto mat = acul::make_shared<umbf::MaterialRange>();
+    auto mat = acul::make_shared<umbf::material_range>();
     mat->mat_id = 0;
-    exporter.objects.front().blocks.push_back(acul::make_unique<umbf::MaterialRange>(*mat));
+    exporter.objects.front().blocks.push_back(acul::make_unique<umbf::material_range>(*mat));
 
     create_materials(exporter.materials);
 
@@ -37,19 +38,19 @@ void test_obj_export_texture()
     ACUL_ASSERT(original_bytes == copied_bytes);
     exporter.textures[0] = target_texture("assets://unresolved/origin.png");
     ACUL_ASSERT(!exporter.save().success());
-    ACUL_ASSERT(exporter.error().find("Unresolved texture target") != acul::string::npos);
+    ACUL_ASSERT(exporter.error().find("unresolved texture target") != acul::string::npos);
     exporter.textures[0] = target_texture(texture);
     auto target_asset = target_texture(texture);
     exporter.textures[0].blocks.push_back(acul::move(target_asset.blocks.front()));
     ACUL_ASSERT(!exporter.save().success());
-    ACUL_ASSERT(exporter.error().find("Multiple texture targets") != acul::string::npos);
+    ACUL_ASSERT(exporter.error().find("multiple texture targets") != acul::string::npos);
     exporter.textures.clear();
     ACUL_ASSERT(!exporter.save().success());
-    ACUL_ASSERT(exporter.error().find("Missing texture") != acul::string::npos);
+    ACUL_ASSERT(exporter.error().find("missing texture") != acul::string::npos);
     exporter.textures.resize(1u);
     ACUL_ASSERT(!exporter.save().success());
-    ACUL_ASSERT(exporter.error().find("Missing texture") != acul::string::npos);
-    exporter.material_flags = MaterialExportFlags::texture_none;
+    ACUL_ASSERT(exporter.error().find("missing texture") != acul::string::npos);
+    exporter.material_flags = material_export_flags::texture_none;
     ACUL_ASSERT(exporter.save().success());
     exporter.clear();
 }

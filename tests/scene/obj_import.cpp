@@ -8,7 +8,7 @@ void test_obj_import()
 {
     test_environment env;
     create_test_environment(env);
-    aecl::scene::obj::Importer importer(acul::path(env.data_dir) / "cube.obj");
+    aecl::scene::obj::importer importer(acul::path(env.data_dir) / "cube.obj");
     ACUL_ASSERT(!importer.path().empty());
     auto state = importer.load();
     ACUL_ASSERT(state.success());
@@ -23,19 +23,19 @@ void test_obj_import()
     ACUL_ASSERT(object.blocks.size() == 2u);
     bool has_object = false;
     bool has_mesh = false;
-    const umbf::mesh::Mesh *mesh = nullptr;
+    const umbf::scene::mesh *mesh = nullptr;
     for (const auto &block : object.blocks)
     {
         ACUL_ASSERT(block);
         has_object |= block->signature() == umbf::sign_block::object_info;
         has_mesh |= block->signature() == umbf::sign_block::mesh;
-        if (block->signature() == umbf::sign_block::mesh) mesh = static_cast<const umbf::mesh::Mesh *>(block.get());
+        if (block->signature() == umbf::sign_block::mesh) mesh = static_cast<const umbf::scene::mesh *>(block.get());
     }
     ACUL_ASSERT(has_object && has_mesh);
-    // All six quads must produce two triangles. Front and back have normals
+    // all six quads must produce two triangles. front and back have normals
     // parallel to Z and guard the projection-basis regression.
     ACUL_ASSERT(mesh && mesh->geometry.indices.size() == 36u);
-    // The first corner of each face references the last vt in cube.obj.
+    // the first corner of each face references the last vt in cube.obj.
     for (const auto &face : mesh->geometry.faces)
     {
         const auto uv = mesh->geometry.vertices[face.vertices.front().vertex].uv;
@@ -57,7 +57,7 @@ void test_obj_import()
 
     ACUL_ASSERT(importer.images().empty());
 
-    // Imported resources have one owner and can be transferred without cloning their blocks.
+    // imported resources have one owner and can be transferred without cloning their blocks.
     auto retained = acul::move(importer.objects().at(0u));
     ACUL_ASSERT(!retained.blocks.empty());
 

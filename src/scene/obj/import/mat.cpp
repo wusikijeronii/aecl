@@ -18,7 +18,7 @@ namespace aecl::scene::obj
         }
     }
 
-    static void process_mtl_texture_option(const char *&token, TextureOption &dst)
+    static void process_mtl_texture_option(const char *&token, texture_option &dst)
     {
         bool path_processed = false;
         do
@@ -59,15 +59,15 @@ namespace aecl::scene::obj
         } while (true);
     }
 
-    static bool process_mtl_color_option(const char *&token, ColorOption &dst)
+    static bool process_mtl_color_option(const char *&token, color_option &dst)
     {
-        ColorOption color_option;
+        color_option color_option;
         while (acul::is_space(*token)) ++token;
         if (!isdigit(*token))
         {
             if (strncmp(token, "xyz", 3) == 0)
             {
-                color_option.type = ColorOption::Type::XYZ;
+                color_option.type = color_option::type::xyz;
                 token += 3;
             }
             else return false;
@@ -79,7 +79,7 @@ namespace aecl::scene::obj
         return true;
     }
 
-    void parse_mtl_line(const acul::string_view &line, acul::vector<Material> &materials, int &mat_index,
+    void parse_mtl_line(const acul::string_view &line, acul::vector<material> &materials, int &mat_index,
                         int line_index)
     {
         if (line.empty() || line[0] == '\0' || line[0] == '#') return;
@@ -87,19 +87,19 @@ namespace aecl::scene::obj
         if (strncmp(token, "newmtl", 6) == 0)
         {
             token += 7;
-            Material material{acul::strip_controls(token)};
+            material material{acul::strip_controls(token)};
             materials.push_back(acul::move(material));
             ++mat_index;
         }
         else if (token[0] == 'K')
         {
-            if (token[1] == 'a') process_mtl_color_option(token += 3, materials[mat_index].Ka);
-            else if (token[1] == 'd') process_mtl_color_option(token += 3, materials[mat_index].Kd);
+            if (token[1] == 'a') process_mtl_color_option(token += 3, materials[mat_index].ka);
+            else if (token[1] == 'd') process_mtl_color_option(token += 3, materials[mat_index].kd);
         }
         else if (token[0] == 'N')
         {
-            if (token[1] == 's') acul::stof(token += 3, materials[mat_index].Ns);
-            else if (token[1] == 'i') acul::stof(token += 3, materials[mat_index].Ni);
+            if (token[1] == 's') acul::stof(token += 3, materials[mat_index].ns);
+            else if (token[1] == 'i') acul::stof(token += 3, materials[mat_index].ni);
         }
         else if (strncmp(token, "illum", 5) == 0) acul::stoi(token += 6, materials[mat_index].illum);
         else if (token[0] == 'd') acul::stof(token += 2, materials[mat_index].d);
@@ -108,12 +108,12 @@ namespace aecl::scene::obj
             if (token[1] == 'r')
             {
                 token += 3;
-                if (!acul::stof(token, materials[mat_index].Tr)) return;
+                if (!acul::stof(token, materials[mat_index].tr)) return;
             }
             else if (token[1] == 'f')
             {
                 token += 3;
-                if (!process_mtl_color_option(token, materials[mat_index].Tf)) return;
+                if (!process_mtl_color_option(token, materials[mat_index].tf)) return;
             }
         }
         else if (strncmp(token, "map_", 4) == 0)
@@ -132,7 +132,7 @@ namespace aecl::scene::obj
                 process_mtl_texture_option(token += 6, materials[mat_index].map_Tr);
             else if (strncmp(token, "map_bump", 8) == 0)
                 process_mtl_texture_option(token += 9, materials[mat_index].map_bump);
-            else if (token[4] == 'P') /// PBR Workflow
+            else if (token[4] == 'P') /// PBR workflow
             {
                 if (token[5] == 'r') process_mtl_texture_option(token += 6, materials[mat_index].map_Pr);
                 else if (token[5] == 'm') process_mtl_texture_option(token += 6, materials[mat_index].map_Pm);
@@ -142,15 +142,15 @@ namespace aecl::scene::obj
         else if (strncmp(token, "bump", 4) == 0) process_mtl_texture_option(token += 5, materials[mat_index].map_bump);
         else if (strncmp(token, "disp", 4) == 0) process_mtl_texture_option(token += 5, materials[mat_index].disp);
         else if (strncmp(token, "decal", 5) == 0) process_mtl_texture_option(token += 6, materials[mat_index].decal);
-        else if (token[0] == 'P') /// PBR Workflow
+        else if (token[0] == 'P') /// PBR workflow
         {
-            if (token[1] == 'r') acul::stof(token += 3, materials[mat_index].Pr);
-            else if (token[1] == 'm') acul::stof(token += 3, materials[mat_index].Pm);
-            else if (token[1] == 's') acul::stof(token += 3, materials[mat_index].Ps);
+            if (token[1] == 'r') acul::stof(token += 3, materials[mat_index].pr);
+            else if (token[1] == 'm') acul::stof(token += 3, materials[mat_index].pm);
+            else if (token[1] == 's') acul::stof(token += 3, materials[mat_index].ps);
             else if (token[1] == 'c')
             {
-                if (acul::is_space(token[2])) acul::stof(token += 3, materials[mat_index].Pc);
-                else if (token[2] == 'r') acul::stof(token += 4, materials[mat_index].Pcr);
+                if (acul::is_space(token[2])) acul::stof(token += 3, materials[mat_index].pc);
+                else if (token[2] == 'r') acul::stof(token += 4, materials[mat_index].pcr);
             }
         }
         else if (strncmp(token, "aniso", 5) == 0)

@@ -6,11 +6,11 @@
 
 namespace aecl::utils
 {
-    bool is_polygon_ccw(const acul::vector<Vertex2D> &polygon)
+    bool is_polygon_ccw(const acul::vector<vertex2d> &polygon)
     {
         if (polygon.empty()) return false;
         f64 sum = 0.0;
-        const Vertex2D *previous = &polygon.back();
+        const vertex2d *previous = &polygon.back();
         for (const auto &current : polygon)
         {
             sum += (current[0] - (*previous)[0]) * (current[1] + (*previous)[1]);
@@ -19,9 +19,9 @@ namespace aecl::utils
         return sum > 0;
     }
 
-    using namespace umbf::mesh;
+    using namespace umbf::scene;
 
-    static amal::vec3 polygon_normal(const Face &face, const acul::vector<Vertex> &vertices)
+    static amal::vec3 polygon_normal(const face &face, const acul::vector<vertex> &vertices)
     {
         if (face.vertices.empty()) return {};
         amal::vec3 normal{0.0f};
@@ -37,7 +37,7 @@ namespace aecl::utils
         return normal;
     }
 
-    acul::vector<Vertex2D> project_2d_polygon_to_vertex(const Face &face, const acul::vector<Vertex> &vertices,
+    acul::vector<vertex2d> project_2d_polygon_to_vertex(const face &face, const acul::vector<vertex> &vertices,
                                                         acul::vector<u32> &indices)
     {
         indices.clear();
@@ -53,7 +53,7 @@ namespace aecl::utils
         const u32 projection_y = dominant_axis == 2 ? 1 : 2;
         const amal::vec3 origin = vertices[face.vertices[0].vertex].pos;
 
-        acul::vector<Vertex2D> projected;
+        acul::vector<vertex2d> projected;
         acul::hashset<u32> local_indices;
         for (const auto &vref : face.vertices)
         {
@@ -68,7 +68,7 @@ namespace aecl::utils
         return projected;
     }
 
-    acul::vector<u32> triangulate(const Face &face, const acul::vector<Vertex> &vertices)
+    acul::vector<u32> triangulate(const face &face, const acul::vector<vertex> &vertices)
     {
         acul::vector<u32> result_indices;
         acul::vector<u32> vertex_indices;
@@ -82,7 +82,7 @@ namespace aecl::utils
             return result_indices;
         }
 
-        acul::vector<Vertex2D> projected = project_2d_polygon_to_vertex(face, vertices, vertex_indices);
+        acul::vector<vertex2d> projected = project_2d_polygon_to_vertex(face, vertices, vertex_indices);
         if (projected.empty()) return {};
 
         if (!is_polygon_ccw(projected))
@@ -90,8 +90,8 @@ namespace aecl::utils
             acul::reverse(projected.begin(), projected.end());
             acul::reverse(vertex_indices.begin(), vertex_indices.end());
         }
-        using Polygon = acul::vector<acul::vector<Vertex2D>>;
-        auto mapped = mapbox::earcut<u32, Polygon>({projected});
+        using polygon = acul::vector<acul::vector<vertex2d>>;
+        auto mapped = mapbox::earcut<u32, polygon>({projected});
         result_indices.resize(mapped.size());
         for (size_t i = 0; i < mapped.size(); i++) result_indices[i] = vertex_indices[mapped[i]];
         return result_indices;

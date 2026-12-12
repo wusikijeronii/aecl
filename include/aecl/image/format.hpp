@@ -1,18 +1,18 @@
 #pragma once
 
-#include <acul/array.hpp>
-#include <acul/type_traits.hpp>
 #include <OpenImageIO/imageio.h>
+#include <acul/array.hpp>
 #include <acul/enum.hpp>
 #include <acul/scalars.hpp>
 #include <acul/string/string_view.hpp>
-#include "umbf/umbf.hpp"
+#include <acul/type_traits.hpp>
+#include <umbf/ext/image/image.hpp>
 
 namespace aecl
 {
     namespace image
     {
-        struct FormatFlagBits
+        struct format_flags_scope
         {
             enum enum_type
             {
@@ -24,22 +24,20 @@ namespace aecl
                 multilayer = 0x10,
                 alpha = 0x20,
             };
-            using flag_bitmask = acul::true_type;
         };
+        ACUL_ENUM_FLAGS(format_flags);
 
-        using FormatFlags = acul::flags<FormatFlagBits>;
-
-        struct Format
+        struct format
         {
-            FormatFlags flags = FormatFlagBits::none;
-            u8 format_types[3];
+            format_flags flags = format_flags::none;
+            umbf::image_type format_types[3];
         };
 
-        inline OIIO::TypeDesc umbf_format_to_oiio(umbf::ImageFormat format)
+        inline OIIO::TypeDesc umbf_format_to_oiio(umbf::image_format format)
         {
             switch (format.type)
             {
-                case umbf::ImageFormat::Type::uint:
+                case umbf::image_type::uint:
                     switch (format.bytes_per_channel)
                     {
                         case 1:
@@ -50,7 +48,7 @@ namespace aecl
                             return OIIO::TypeDesc::UINT32;
                     }
                     break;
-                case umbf::ImageFormat::Type::sfloat:
+                case umbf::image_type::sfloat:
                     switch (format.bytes_per_channel)
                     {
                         case 2:
@@ -65,7 +63,7 @@ namespace aecl
             return OIIO::TypeDesc::UNKNOWN;
         }
 
-        enum class Type
+        enum class type
         {
             unknown,
             bmp,
@@ -82,20 +80,20 @@ namespace aecl
             umbf
         };
 
-        constexpr Type get_type_by_extension(acul::string_view extension)
+        constexpr type get_type_by_extension(acul::string_view extension)
         {
-            constexpr acul::array<acul::pair<acul::string_view, Type>, 25> extension_map = {
-                {{".bmp", Type::bmp},     {".gif", Type::gif},   {".hdr", Type::hdr},   {".heif", Type::heif},
-                 {".heic", Type::heif},   {".avif", Type::heif}, {".jpg", Type::jpeg},  {".jpe", Type::jpeg},
-                 {".jpeg", Type::jpeg},   {".jif", Type::jpeg},  {".jfif", Type::jpeg}, {".jfi", Type::jpeg},
-                 {".exr", Type::openexr}, {".png", Type::png},   {".pbm", Type::pbm},   {".pgm", Type::pbm},
-                 {".ppm", Type::pbm},     {".pnm", Type::pbm},   {".tga", Type::targa}, {".tpic", Type::targa},
-                 {".tif", Type::tiff},    {".tiff", Type::tiff}, {".webp", Type::webp}, {".umia", Type::umbf},
-                 {".umbf", Type::umbf}}};
+            constexpr acul::array<acul::pair<acul::string_view, type>, 25> extension_map = {
+                {{".bmp", type::bmp},     {".gif", type::gif},   {".hdr", type::hdr},   {".heif", type::heif},
+                 {".heic", type::heif},   {".avif", type::heif}, {".jpg", type::jpeg},  {".jpe", type::jpeg},
+                 {".jpeg", type::jpeg},   {".jif", type::jpeg},  {".jfif", type::jpeg}, {".jfi", type::jpeg},
+                 {".exr", type::openexr}, {".png", type::png},   {".pbm", type::pbm},   {".pgm", type::pbm},
+                 {".ppm", type::pbm},     {".pnm", type::pbm},   {".tga", type::targa}, {".tpic", type::targa},
+                 {".tif", type::tiff},    {".tiff", type::tiff}, {".webp", type::webp}, {".umia", type::umbf},
+                 {".umbf", type::umbf}}};
 
             for (const auto &[ext, type] : extension_map)
                 if (ext == extension) return type;
-            return Type::unknown;
+            return type::unknown;
         }
     } // namespace image
 } // namespace aecl

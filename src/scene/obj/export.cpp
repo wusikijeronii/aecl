@@ -13,28 +13,28 @@
 
 namespace aecl::scene::obj
 {
-    void transform_vertex(amal::vec3 &pos, MeshExportFlags flags)
+    void transform_vertex(amal::vec3 &pos, mesh_export_flags flags)
     {
-        if (flags & MeshExportFlagBits::transform_reverse_x) pos.x = -pos.x;
-        if (flags & MeshExportFlagBits::transform_reverse_y) pos.y = -pos.y;
-        if (flags & MeshExportFlagBits::transform_reverse_z) pos.z = -pos.z;
-        if (flags & MeshExportFlagBits::transform_swap_xy) acul::swap(pos.x, pos.y);
-        if (flags & MeshExportFlagBits::transform_swap_xz) acul::swap(pos.x, pos.z);
-        if (flags & MeshExportFlagBits::transform_swap_yz) acul::swap(pos.y, pos.z);
+        if (flags & mesh_export_flags::transform_reverse_x) pos.x = -pos.x;
+        if (flags & mesh_export_flags::transform_reverse_y) pos.y = -pos.y;
+        if (flags & mesh_export_flags::transform_reverse_z) pos.z = -pos.z;
+        if (flags & mesh_export_flags::transform_swap_xy) acul::swap(pos.x, pos.y);
+        if (flags & mesh_export_flags::transform_swap_xz) acul::swap(pos.x, pos.z);
+        if (flags & mesh_export_flags::transform_swap_yz) acul::swap(pos.y, pos.z);
     }
 
-    static bool reverses_winding(MeshExportFlags flags)
+    static bool reverses_winding(mesh_export_flags flags)
     {
-        return bool(flags & MeshExportFlagBits::transform_reverse_x) ^
-               bool(flags & MeshExportFlagBits::transform_reverse_y) ^
-               bool(flags & MeshExportFlagBits::transform_reverse_z) ^
-               bool(flags & MeshExportFlagBits::transform_swap_xy) ^
-               bool(flags & MeshExportFlagBits::transform_swap_xz) ^
-               bool(flags & MeshExportFlagBits::transform_swap_yz);
+        return bool(flags & mesh_export_flags::transform_reverse_x) ^
+               bool(flags & mesh_export_flags::transform_reverse_y) ^
+               bool(flags & mesh_export_flags::transform_reverse_z) ^
+               bool(flags & mesh_export_flags::transform_swap_xy) ^
+               bool(flags & mesh_export_flags::transform_swap_xz) ^
+               bool(flags & mesh_export_flags::transform_swap_yz);
     }
 
-    acul::vector<size_t> Exporter::write_vertices(const umbf::mesh::Geometry &geometry,
-                                                  const acul::vector<umbf::mesh::VertexGroup> &groups,
+    acul::vector<size_t> exporter::write_vertices(const umbf::scene::geometry &geometry,
+                                                  const acul::vector<umbf::scene::vertex_group> &groups,
                                                   acul::stringstream &ss, size_t &position_count)
     {
         // A group can be empty, in which case it consumes no OBJ position index.
@@ -48,8 +48,8 @@ namespace aecl::scene::obj
             group_positions[group] = ++position_count;
         }
 
-        const bool write_uv = mesh_flags & MeshExportFlagBits::export_uv;
-        const bool write_normals = mesh_flags & MeshExportFlagBits::export_normals;
+        const bool write_uv = mesh_flags & mesh_export_flags::export_uv;
+        const bool write_normals = mesh_flags & mesh_export_flags::export_normals;
         for (const auto &vertex : geometry.vertices)
         {
             if (write_uv)
@@ -68,10 +68,10 @@ namespace aecl::scene::obj
         return group_positions;
     }
 
-    void Exporter::write_corner(acul::stringstream &stream, size_t position, const umbf::mesh::Vertex &vertex) const
+    void exporter::write_corner(acul::stringstream &stream, size_t position, const umbf::scene::vertex &vertex) const
     {
-        const bool write_uv = mesh_flags & MeshExportFlagBits::export_uv;
-        const bool write_normals = mesh_flags & MeshExportFlagBits::export_normals;
+        const bool write_uv = mesh_flags & mesh_export_flags::export_uv;
+        const bool write_normals = mesh_flags & mesh_export_flags::export_normals;
         stream << position;
         if (write_uv || write_normals) stream << "/";
         if (write_uv) stream << _vt_map.find(vertex.uv)->second + 1;
@@ -84,9 +84,9 @@ namespace aecl::scene::obj
         stream << " ";
     }
 
-    void Exporter::write_triangles(const umbf::mesh::Geometry &geometry, acul::stringstream &os,
+    void exporter::write_triangles(const umbf::scene::geometry &geometry, acul::stringstream &os,
                                    const acul::vector<u32> &faces, const acul::vector<size_t> &group_positions,
-                                   const acul::vector<umbf::mesh::VertexGroup> &groups)
+                                   const acul::vector<umbf::scene::vertex_group> &groups)
     {
         acul::vector<size_t> positions(geometry.vertices.size());
         for (size_t group = 0; group < groups.size(); ++group)
@@ -115,7 +115,7 @@ namespace aecl::scene::obj
         for (const auto &block : blocks) os << block.str();
     }
 
-    void Exporter::write_faces(const umbf::mesh::Geometry &geometry, acul::stringstream &os,
+    void exporter::write_faces(const umbf::scene::geometry &geometry, acul::stringstream &os,
                                const acul::vector<u32> &faces, const acul::vector<size_t> &group_positions)
     {
         const bool reverse = reverses_winding(mesh_flags);
@@ -145,29 +145,28 @@ namespace aecl::scene::obj
     }
 
     /**
-     * Writes a number to the output stream with a given token.
+     * writes a number to the output stream with a given token.
      *
-     * @param os The output stream to write to.
-     * @param token The token to write before the number.
-     * @param value The number to write.
+     * @param os the output stream to write to.
+     * @param token the token to write before the number.
+     * @param value the number to write.
      */
-    template <typename T>
-    inline void write_number(acul::stringstream &os, const acul::string &token, const T &value)
+    template <typename T> inline void write_number(acul::stringstream &os, const acul::string &token, const T &value)
     {
         os << token << " " << value << "\n";
     }
 
-    bool Exporter::write_texture(acul::stringstream &os, const acul::string &token, u64 texture_id)
+    bool exporter::write_texture(acul::stringstream &os, const acul::string &token, u64 texture_id)
     {
-        if (material_flags == MaterialExportFlags::none || material_flags == MaterialExportFlags::texture_none)
+        if (material_flags == material_export_flags::none || material_flags == material_export_flags::texture_none)
             return true;
         if (texture_id >= textures.size() || textures[texture_id].blocks.empty())
         {
-            _error = acul::format("Missing texture resource #%" PRIu64, texture_id);
+            _error = acul::format("missing texture resource #%" PRIu64, texture_id);
             return false;
         }
-        umbf::Image2D *image = nullptr;
-        umbf::Target *target = nullptr;
+        umbf::image2d *image = nullptr;
+        umbf::target *target = nullptr;
         for (const auto &block : textures[texture_id].blocks)
         {
             if (!block) continue;
@@ -175,19 +174,19 @@ namespace aecl::scene::obj
             {
                 if (image)
                 {
-                    _error = "Multiple image blocks: prepare a single image for OBJ export";
+                    _error = "multiple image blocks: prepare a single image for OBJ export";
                     return false;
                 }
-                image = static_cast<umbf::Image2D *>(block.get());
+                image = static_cast<umbf::image2d *>(block.get());
             }
             else if (block->signature() == umbf::sign_block::target)
             {
                 if (target)
                 {
-                    _error = "Multiple texture targets: prepare a single target for OBJ export";
+                    _error = "multiple texture targets: prepare a single target for OBJ export";
                     return false;
                 }
-                target = static_cast<umbf::Target *>(block.get());
+                target = static_cast<umbf::target *>(block.get());
             }
         }
         const auto output_dir = acul::path(path).parent_path();
@@ -195,7 +194,7 @@ namespace aecl::scene::obj
         const auto ensure_texture_dir = [&]() {
             if (acul::fs::is_directory(texture_dir.str().c_str())) return true;
             if (acul::fs::create_directory(texture_dir.str().c_str()).success()) return true;
-            _error = "Failed to create texture directory: " + texture_dir.str();
+            _error = "failed to create texture directory: " + texture_dir.str();
             return false;
         };
         const acul::string basename = acul::format("%s_texture_%" PRIu64, acul::path(path).stem().c_str(), texture_id);
@@ -203,33 +202,33 @@ namespace aecl::scene::obj
         {
             if (!image->pixels || !image->width || !image->height || image->channels.empty())
             {
-                _error = "Texture has no prepared pixel data";
+                _error = "texture has no prepared pixel data";
                 return false;
             }
             if (!ensure_texture_dir()) return false;
             acul::string filename;
             bool saved = false;
-            if (image->format.type == umbf::ImageFormat::Type::uint &&
+            if (image->format.type == umbf::image_type::uint &&
                 (image->format.bytes_per_channel == 1u || image->format.bytes_per_channel == 2u))
             {
                 filename = basename + ".png";
-                aecl::image::png::Params params(*image);
+                aecl::image::png::params params(*image);
                 saved = aecl::image::png::save(texture_dir / filename, params, image->format.bytes_per_channel);
                 if (!saved) _error = params.error;
             }
-            else if (image->format.type == umbf::ImageFormat::Type::sfloat &&
+            else if (image->format.type == umbf::image_type::sfloat &&
                      (image->format.bytes_per_channel == 2u || image->format.bytes_per_channel == 4u))
             {
                 filename = basename + ".exr";
-                acul::vector<umbf::Image2D> layers{*image};
-                aecl::image::openexr::Params params(layers, "zip");
+                acul::vector<umbf::image2d> layers{*image};
+                aecl::image::openexr::params params(layers, "zip");
                 saved = aecl::image::openexr::save(texture_dir / filename, params, image->format.bytes_per_channel);
                 if (!saved) _error = params.error;
             }
-            else _error = "Unsupported prepared texture format for OBJ export";
+            else _error = "unsupported prepared texture format for OBJ export";
             if (!saved)
             {
-                if (_error.empty()) _error = "Failed to export prepared texture";
+                if (_error.empty()) _error = "failed to export prepared texture";
                 return false;
             }
             os << token << " ./tex/" << filename << "\n";
@@ -237,22 +236,22 @@ namespace aecl::scene::obj
         }
         if (!target || target->url.empty())
         {
-            _error = "Texture requires prepared pixels or a target";
+            _error = "texture requires prepared pixels or a target";
             return false;
         }
         const acul::path source(target->url);
         if (source.scheme() != "file")
         {
-            _error = "Unresolved texture target: " + target->url;
+            _error = "unresolved texture target: " + target->url;
             return false;
         }
         const auto type = aecl::image::get_type_by_extension(source.extension());
-        if (type == aecl::image::Type::umbf || type == aecl::image::Type::unknown)
+        if (type == aecl::image::type::umbf || type == aecl::image::type::unknown)
         {
-            _error = "Prepare image data before exporting texture target to OBJ: " + target->url;
+            _error = "prepare image data before exporting texture target to OBJ: " + target->url;
             return false;
         }
-        if (material_flags == MaterialExportFlags::texture_origin)
+        if (material_flags == material_export_flags::texture_origin)
         {
             os << token << " " << source.str() << "\n";
             return true;
@@ -263,7 +262,7 @@ namespace aecl::scene::obj
         if (source != destination &&
             !acul::fs::copy_file(source.str().c_str(), destination.str().c_str(), true).success())
         {
-            _error = "Failed to copy texture: " + source.str();
+            _error = "failed to copy texture: " + source.str();
             return false;
         }
         os << token << " ./tex/" << filename << "\n";
@@ -274,80 +273,80 @@ namespace aecl::scene::obj
     {
         acul::stringstream mat_block;
         mat_block << "newmtl default\n";
-        write_vec3_as_rgb(mat_block, "Ka", {1, 1, 1});
-        write_vec3_as_rgb(mat_block, "Kd", {1, 1, 1});
-        write_vec3_as_rgb(mat_block, "Ks", {1, 1, 1});
-        write_number(mat_block, "Ns", 80);
+        write_vec3_as_rgb(mat_block, "ka", {1, 1, 1});
+        write_vec3_as_rgb(mat_block, "kd", {1, 1, 1});
+        write_vec3_as_rgb(mat_block, "ks", {1, 1, 1});
+        write_number(mat_block, "ns", 80);
         if (use_pbr)
         {
-            write_number(mat_block, "Pr", 0.33);
-            write_number(mat_block, "Pm", 1);
+            write_number(mat_block, "pr", 0.33);
+            write_number(mat_block, "pm", 1);
         }
         write_number(mat_block, "illum", 7);
         os << "\n" << mat_block.str().c_str();
     }
 
-    bool Exporter::write_material(const umbf::MaterialBinding *material_info, const umbf::Material *material,
+    bool exporter::write_material(const umbf::material_binding *material_info, const umbf::material *material,
                                   acul::ostream &os)
     {
         acul::stringstream mat_block;
         mat_block << "newmtl " << material_info->name << "\n";
-        write_vec3_as_rgb(mat_block, "Ka", {1, 1, 1});
+        write_vec3_as_rgb(mat_block, "ka", {1, 1, 1});
         if (!material)
         {
-            _error = "Material target must be resolved before OBJ export";
+            _error = "material target must be resolved before OBJ export";
             return false;
         }
-        write_vec3_as_rgb(mat_block, "Kd", material->albedo.rgb);
+        write_vec3_as_rgb(mat_block, "kd", material->albedo.rgb);
         if (material->albedo.textured)
         {
             if (!write_texture(mat_block, "map_Kd", material->albedo.texture_id)) return false;
         }
-        write_vec3_as_rgb(mat_block, "Ks", {1, 1, 1});
-        write_number(mat_block, "Ns", 80);
-        if (obj_flags & ObjExportFlagBits::materials_pbr)
+        write_vec3_as_rgb(mat_block, "ks", {1, 1, 1});
+        write_number(mat_block, "ns", 80);
+        if (material_policy == export_material_policy::pbr)
         {
-            write_number(mat_block, "Pr", 0.33);
-            write_number(mat_block, "Pm", 1);
+            write_number(mat_block, "pr", 0.33);
+            write_number(mat_block, "pm", 1);
         }
         write_number(mat_block, "illum", 7);
         os << "\n" << mat_block.str().c_str();
         return true;
     }
 
-    bool Exporter::write_mtllib_info(acul::ofstream &mtl_stream, acul::stringstream &obj_stream)
+    bool exporter::write_mtllib_info(acul::ofstream &mtl_stream, acul::stringstream &obj_stream)
     {
-        if (material_flags != MaterialExportFlags::none)
+        if (material_flags != material_export_flags::none)
         {
             acul::string mtl_path = acul::fs::replace_extension(path, ".mtl");
             mtl_stream.open(mtl_path.c_str());
             if (!mtl_stream.is_open())
             {
-                _error = acul::format("Failed to write mtl file. Error: %s", strerror(errno));
+                _error = acul::format("failed to write mtl file. error: %s", strerror(errno));
                 return false;
             }
             else
             {
                 obj_stream << "mtllib ./" << acul::fs::get_filename(mtl_path) << "\n";
-                mtl_stream << "# AECL MTL Exporter\n";
+                mtl_stream << "# AECL MTL exporter\n";
             }
         }
 
-        for (auto &material : Exporter::materials)
+        for (auto &material : exporter::materials)
         {
             if (material.blocks.empty()) continue;
-            umbf::Material *ptr = nullptr;
+            umbf::material *ptr = nullptr;
             for (const auto &block : material.blocks)
             {
                 if (!block) continue;
                 switch (block->signature())
                 {
                     case umbf::sign_block::material:
-                        ptr = static_cast<umbf::Material *>(block.get());
+                        ptr = static_cast<umbf::material *>(block.get());
                         break;
                     case umbf::sign_block::material_info:
                     {
-                        auto *info = static_cast<umbf::MaterialBinding *>(block.get());
+                        auto *info = static_cast<umbf::material_binding *>(block.get());
                         _material_map[info->id] = {info, ptr};
                     }
                     break;
@@ -359,60 +358,60 @@ namespace aecl::scene::obj
         return true;
     }
 
-    u32 Exporter::write_object(const aecl::Asset &object, acul::stringstream &stream, size_t &position_count)
+    u32 exporter::write_object(const aecl::asset &object, acul::stringstream &stream, size_t &position_count)
     {
-        umbf::ObjectInfo *descriptor = nullptr;
+        umbf::scene::object_info *descriptor = nullptr;
         for (const auto &block : object.blocks)
         {
             if (block && block->signature() == umbf::sign_block::object_info)
             {
-                descriptor = static_cast<umbf::ObjectInfo *>(block.get());
+                descriptor = static_cast<umbf::scene::object_info *>(block.get());
                 break;
             }
         }
         if (!descriptor)
         {
-            _error = "Scene object descriptor block not found";
+            _error = "scene object descriptor block not found";
             return AECL_OP_CODE_MESH_ERROR;
         }
-        umbf::mesh::Mesh *mesh = nullptr;
-        acul::vector<acul::shared_ptr<umbf::MaterialRange>> assignes;
+        umbf::scene::mesh *mesh = nullptr;
+        acul::vector<acul::shared_ptr<umbf::material_range>> assignes;
         for (const auto &block : object.blocks)
         {
             if (!block) continue;
             switch (block->signature())
             {
                 case umbf::sign_block::mesh:
-                    mesh = static_cast<umbf::mesh::Mesh *>(block.get());
+                    mesh = static_cast<umbf::scene::mesh *>(block.get());
                     break;
                 case umbf::sign_block::material_range:
                     assignes.push_back(
-                        acul::make_shared<umbf::MaterialRange>(*static_cast<umbf::MaterialRange *>(block.get())));
+                        acul::make_shared<umbf::material_range>(*static_cast<umbf::material_range *>(block.get())));
                     break;
             }
         }
         if (!mesh)
         {
-            _error = acul::format("Mesh block not found in object: 0x%" PRIx64, descriptor->id);
+            _error = acul::format("mesh block not found in object: 0x%" PRIx64, descriptor->id);
             return AECL_OP_CODE_MESH_ERROR;
         }
-        acul::vector<umbf::mesh::VertexGroup> vertex_groups;
-        umbf::mesh::fill_vertex_groups(mesh->geometry, vertex_groups);
-        if (obj_flags & ObjExportFlagBits::object_policy_groups) stream << "g " << descriptor->name << "\n";
-        else if (obj_flags & ObjExportFlagBits::object_policy_objects) stream << "o " << descriptor->name << "\n";
+        acul::vector<umbf::scene::vertex_group> vertex_groups;
+        umbf::scene::fill_vertex_groups(mesh->geometry, vertex_groups);
+        if (mesh_policy == export_mesh_policy::groups) stream << "g " << descriptor->name << "\n";
+        else if (mesh_policy == export_mesh_policy::objects) stream << "o " << descriptor->name << "\n";
         const auto &geometry = mesh->geometry;
         const auto group_positions = write_vertices(geometry, vertex_groups, stream, position_count);
-        acul::vector<acul::shared_ptr<umbf::MaterialRange>> assignes_attr;
+        acul::vector<acul::shared_ptr<umbf::material_range>> assignes_attr;
         auto default_mat_id_it =
             acul::find_if(assignes.begin(), assignes.end(),
-                          [](const acul::shared_ptr<umbf::MaterialRange> &range) { return range->faces.empty(); });
+                          [](const acul::shared_ptr<umbf::material_range> &range) { return range->faces.empty(); });
         u64 default_mat_id = default_mat_id_it == assignes.end() ? 0 : (*default_mat_id_it)->mat_id;
         umbf::filter_material_assignments(assignes, geometry.faces.size(), default_mat_id, assignes_attr);
         u32 op_code = 0;
         for (auto &assign : assignes_attr)
         {
             if (assign->faces.empty()) continue;
-            if (material_flags != MaterialExportFlags::none)
+            if (material_flags != material_export_flags::none)
             {
                 if (assign->mat_id == 0)
                 {
@@ -424,24 +423,24 @@ namespace aecl::scene::obj
                     auto it = _material_map.find(assign->mat_id);
                     if (it == _material_map.end())
                     {
-                        _error = acul::format("Material not found: 0x%" PRIx64, assign->mat_id);
+                        _error = acul::format("material not found: 0x%" PRIx64, assign->mat_id);
                         op_code |= AECL_OP_CODE_MATERIAL_ERROR;
                     }
                     else stream << "usemtl " << it->second.info->name << "\n";
                 }
             }
-            if (mesh_flags & MeshExportFlagBits::export_triangulated)
+            if (mesh_flags & mesh_export_flags::export_triangulated)
                 write_triangles(geometry, stream, assign->faces, group_positions, vertex_groups);
             else write_faces(geometry, stream, assign->faces, group_positions);
         }
         return op_code;
     }
 
-    bool Exporter::write_mtl(acul::ofstream &stream)
+    bool exporter::write_mtl(acul::ofstream &stream)
     {
-        if (material_flags == MaterialExportFlags::none) return true;
+        if (material_flags == material_export_flags::none) return true;
         if (!stream) return false;
-        if (!_all_materials_exist) write_default_material(stream, obj_flags & ObjExportFlagBits::materials_pbr);
+        if (!_all_materials_exist) write_default_material(stream, material_policy == export_material_policy::pbr);
         for (auto it = _material_map.begin(); it != _material_map.end(); it++)
         {
             auto &ref = it->second;
@@ -451,7 +450,7 @@ namespace aecl::scene::obj
         return !stream.fail();
     }
 
-    acul::op_result Exporter::save()
+    acul::op_result exporter::save()
     {
         _error.clear();
         _material_map.clear();
@@ -459,7 +458,7 @@ namespace aecl::scene::obj
         _vn_map.clear();
         _all_materials_exist = true;
         acul::stringstream ss;
-        ss << "# AECL OBJ Exporter\n";
+        ss << "# AECL OBJ exporter\n";
         acul::ofstream mtl_stream;
         u32 op_code = write_mtllib_info(mtl_stream, ss) ? 0 : AECL_OP_CODE_MATERIAL_ERROR;
         size_t position_count = 0;

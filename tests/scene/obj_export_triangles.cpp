@@ -73,29 +73,29 @@ void test_obj_export_triangles()
     test_environment env;
     create_test_environment(env);
     using namespace aecl::scene;
-    obj::Exporter exporter(acul::path(env.output_dir) / "export_origin.obj");
-    exporter.material_flags = MaterialExportFlags::none;
-    exporter.obj_flags = obj::ObjExportFlagBits::object_policy_groups;
+    obj::exporter exporter(acul::path(env.output_dir) / "export_origin.obj");
+    exporter.material_flags = material_export_flags::none;
+    exporter.mesh_policy = obj::export_mesh_policy::groups;
     create_objects(exporter.objects);
     create_objects(exporter.objects);
-    auto &geometry = static_cast<umbf::mesh::Mesh &>(*exporter.objects.back().blocks[1]).geometry;
+    auto &geometry = static_cast<umbf::scene::mesh &>(*exporter.objects.back().blocks[1]).geometry;
     for (auto &vertex : geometry.vertices) vertex.pos.x += 300.f;
     ++geometry.group_count;
     for (auto &face : geometry.faces)
     {
-        // Leave group zero empty so its ID does not correspond to an emitted position.
+        // leave group zero empty so its ID does not correspond to an emitted position.
         for (auto &ref : face.vertices) ++ref.group;
     }
 
-    exporter.mesh_flags = MeshExportFlagBits::export_normals | MeshExportFlagBits::export_triangulated |
-                          MeshExportFlagBits::transform_swap_xy;
+    exporter.mesh_flags = mesh_export_flags::export_normals | mesh_export_flags::export_triangulated |
+                          mesh_export_flags::transform_swap_xy;
     const auto state = exporter.save();
     ACUL_ASSERT(state.success());
     verify_faces(exporter.path, 3, 12);
 
     exporter.path = acul::path(env.output_dir) / "export_polygons.obj";
-    exporter.mesh_flags = MeshExportFlagBits::export_normals | MeshExportFlagBits::transform_reverse_x |
-                          MeshExportFlagBits::transform_reverse_y;
+    exporter.mesh_flags = mesh_export_flags::export_normals | mesh_export_flags::transform_reverse_x |
+                          mesh_export_flags::transform_reverse_y;
     const auto polygons = exporter.save();
     ACUL_ASSERT(polygons.success());
     verify_faces(exporter.path, 4, 6);

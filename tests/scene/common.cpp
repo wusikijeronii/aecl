@@ -5,42 +5,42 @@
 #include <aecl/image/export.hpp>
 #include <umbf/version.h>
 
-void create_cube_verticles(acul::vector<umbf::mesh::Vertex> &vertices)
+void create_cube_verticles(acul::vector<umbf::scene::vertex> &vertices)
 {
     vertices.resize(24);
-    // Front face
+    // front face
     vertices[0] = {{100, -100, 100}, {1, 0}, {0, 0, 1}};
     vertices[1] = {{100, 100, 100}, {1, -1}, {0, 0, 1}};
     vertices[2] = {{-100, 100, 100}, {0, -1}, {0, 0, 1}};
     vertices[3] = {{-100, -100, 100}, {0, 0}, {0, 0, 1}};
-    // Right face
+    // right face
     vertices[4] = {{100, -100, -100}, {1, 0}, {1, 0, 0}};
     vertices[5] = {{100, 100, -100}, {1, -1}, {1, 0, 0}};
     vertices[6] = {{100, 100, 100}, {0, -1}, {1, 0, 0}};
     vertices[7] = {{100, -100, 100}, {0, 0}, {1, 0, 0}};
-    // Back face
+    // back face
     vertices[8] = {{-100, -100, -100}, {1, 0}, {0, 0, -1}};
     vertices[9] = {{-100, 100, -100}, {1, -1}, {0, 0, -1}};
     vertices[10] = {{100, 100, -100}, {0, -1}, {0, 0, -1}};
     vertices[11] = {{100, -100, -100}, {0, 0}, {0, 0, -1}};
-    // Left face
+    // left face
     vertices[12] = {{-100, -100, 100}, {1, 0}, {-1, 0, 0}};
     vertices[13] = {{-100, 100, 100}, {1, -1}, {-1, 0, 0}};
     vertices[14] = {{-100, 100, -100}, {0, -1}, {-1, 0, 0}};
     vertices[15] = {{-100, -100, -100}, {0, 0}, {-1, 0, 0}};
-    // Top face
+    // top face
     vertices[16] = {{100, 100, 100}, {1, 0}, {0, 1, 0}};
     vertices[17] = {{100, 100, -100}, {1, -1}, {0, 1, 0}};
     vertices[18] = {{-100, 100, -100}, {0, -1}, {0, 1, 0}};
     vertices[19] = {{-100, 100, 100}, {0, 0}, {0, 1, 0}};
-    // Bottom face
+    // bottom face
     vertices[20] = {{100, -100, -100}, {1, 0}, {0, -1, 0}};
     vertices[21] = {{100, -100, 100}, {1, -1}, {0, -1, 0}};
     vertices[22] = {{-100, -100, 100}, {0, -1}, {0, -1, 0}};
     vertices[23] = {{-100, -100, -100}, {0, 0}, {0, -1, 0}};
 }
 
-void create_cube_faces(acul::vector<umbf::mesh::Face> &faces)
+void create_cube_faces(acul::vector<umbf::scene::face> &faces)
 {
     faces.resize(6);
     faces[0] = {{
@@ -99,41 +99,41 @@ void create_cube_faces(acul::vector<umbf::mesh::Face> &faces)
                 6};
 }
 
-void create_objects(acul::vector<aecl::Asset> &objects)
+void create_objects(acul::vector<aecl::asset> &objects)
 {
     objects.emplace_back();
     auto &cube = objects.back();
-    cube.blocks.push_back(acul::make_unique<umbf::ObjectInfo>(0u, "cube"));
-    auto mesh = acul::make_shared<umbf::mesh::Mesh>();
+    cube.blocks.push_back(acul::make_unique<umbf::scene::object_info>(0u, "cube"));
+    auto mesh = acul::make_shared<umbf::scene::mesh>();
     auto &model = mesh->geometry;
     create_cube_verticles(model.vertices);
     model.indices = {2,  3,  0,  0,  1,  2,  6,  7,  4,  4,  5,  6,  10, 11, 8,  8,  9,  10,
                      14, 15, 12, 12, 13, 14, 18, 19, 16, 16, 17, 18, 22, 23, 20, 20, 21, 22};
     create_cube_faces(model.faces);
     model.group_count = 8;
-    model.aabb = {{-100, -100, -100}, {100, 100, 100}};
-    cube.blocks.push_back(acul::make_unique<umbf::mesh::Mesh>(*mesh));
+    model.bounds = {{-100, -100, -100}, {100, 100, 100}};
+    cube.blocks.push_back(acul::make_unique<umbf::scene::mesh>(*mesh));
 }
 
-void create_materials(acul::vector<aecl::Asset> &materials)
+void create_materials(acul::vector<aecl::asset> &materials)
 {
-    auto mat = acul::make_shared<umbf::Material>();
+    auto mat = acul::make_shared<umbf::material>();
     mat->albedo.textured = true;
     mat->albedo.texture_id = 0;
-    auto meta = acul::make_shared<umbf::MaterialBinding>();
+    auto meta = acul::make_shared<umbf::material_binding>();
     meta->name = "ecl:test:mat_e";
     meta->assignments.push_back(0);
-    aecl::Asset asset;
-    asset.blocks.push_back(acul::make_unique<umbf::Material>(*mat));
-    asset.blocks.push_back(acul::make_unique<umbf::MaterialBinding>(*meta));
+    aecl::asset asset;
+    asset.blocks.push_back(acul::make_unique<umbf::material>(*mat));
+    asset.blocks.push_back(acul::make_unique<umbf::material_binding>(*meta));
     materials.push_back(acul::move(asset));
 }
 
 void create_generated_texture(acul::string &tex, const acul::path &tex_folder)
 {
-    umbf::Image2D image;
+    umbf::image2d image;
     image.format.bytes_per_channel = 1;
-    image.format.type = umbf::ImageFormat::Type::uint;
+    image.format.type = umbf::image_type::uint;
     image.width = 4;
     image.height = 4;
     image.channels = {"red", "green", "blue", "alpha"};
@@ -152,8 +152,8 @@ void create_generated_texture(acul::string &tex, const acul::path &tex_folder)
     }
     image.pixels = pixels;
     tex = tex_folder / "generated.png";
-    aecl::image::png::Params pp(image);
+    aecl::image::png::params pp(image);
     bool success = aecl::image::png::save(tex, pp, 1);
     acul::release(pixels);
-    if (!success) throw acul::runtime_error("Failed to save image: " + tex);
+    if (!success) throw acul::runtime_error("failed to save image: " + tex);
 }

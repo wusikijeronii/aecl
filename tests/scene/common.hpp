@@ -6,10 +6,10 @@
 #include <umbf/ext/image/image.hpp>
 #include <umbf/ext/material/material.hpp>
 
-void create_cube_verticles(acul::vector<umbf::mesh::Vertex> &vertices);
-void create_cube_faces(acul::vector<umbf::mesh::Face> &faces);
-void create_objects(acul::vector<aecl::Asset> &objects);
-void create_materials(acul::vector<aecl::Asset> &materials);
+void create_cube_verticles(acul::vector<umbf::scene::vertex> &vertices);
+void create_cube_faces(acul::vector<umbf::scene::face> &faces);
+void create_objects(acul::vector<aecl::asset> &objects);
+void create_materials(acul::vector<aecl::asset> &materials);
 
 inline void create_default_texture(acul::string &tex, const acul::path &data_dir)
 {
@@ -18,11 +18,11 @@ inline void create_default_texture(acul::string &tex, const acul::path &data_dir
 
 void create_generated_texture(acul::string &tex, const acul::path &tex_folder);
 
-inline aecl::Asset target_texture(const acul::string &url)
+inline aecl::asset target_texture(const acul::string &url)
 {
-    aecl::Asset resource;
+    aecl::asset resource;
     resource.header.type_sign = umbf::sign_block::format::target;
-    auto target = acul::make_unique<umbf::Target>();
+    auto target = acul::make_unique<umbf::target>();
     target->header.type_sign = umbf::sign_block::format::image;
     target->url = url;
     resource.blocks.push_back(acul::move(target));

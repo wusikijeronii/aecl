@@ -7,7 +7,7 @@
 
 namespace aecl::scene
 {
-    struct MeshExportFlagBits
+    struct mesh_export_flags_scope
     {
         enum enum_type
         {
@@ -22,39 +22,38 @@ namespace aecl::scene
             export_normals = 0x80,
             export_triangulated = 0x100
         };
-        using flag_bitmask = acul::true_type;
     };
 
-    using MeshExportFlags = acul::flags<MeshExportFlagBits>;
+    ACUL_ENUM_FLAGS(mesh_export_flags);
 
-    namespace MaterialExportFlags
+    namespace material_export_flags
     {
         enum
         {
-            none,           // Do not export materials
-            texture_none,   // Do not export textures
-            texture_origin, // As present in the material manager (external references)
-            texture_copy    // Create "tex" folder and copy textures there (keeping them external, but local)
+            none,           // do not export materials
+            texture_none,   // do not export textures
+            texture_origin, // as present in the material manager (external references)
+            texture_copy    // create "tex" folder and copy textures there (keeping them external, but local)
         };
     };
 
-    class IExporter
+    class exporter
     {
     public:
         acul::string path;
-        MeshExportFlags mesh_flags;
+        mesh_export_flags mesh_flags;
         int material_flags;
-        acul::vector<Asset> objects;
-        acul::vector<Asset> materials;
-        acul::vector<Asset> textures;
+        acul::vector<asset> objects;
+        acul::vector<asset> materials;
+        acul::vector<asset> textures;
 
         /**
-         * @brief Create a scene exporter
-         * @param filename Name of the file
+         * @brief create a scene exporter
+         * @param filename name of the file
          **/
-        IExporter(const acul::string &path) : path(path) {}
+        exporter(const acul::string &path) : path(path) {}
 
-        virtual ~IExporter() = default;
+        virtual ~exporter() = default;
 
         virtual acul::op_result save() = 0;
 

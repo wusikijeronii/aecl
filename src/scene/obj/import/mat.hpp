@@ -6,47 +6,47 @@
 
 namespace aecl::scene::obj
 {
-    // MTL Texture parameters
-    struct TextureOption
+    // MTL texture parameters
+    struct texture_option
     {
-        acul::string path; // Path to the texture
+        acul::string path; // path to the texture
         /**
-         * @brief The blendu option turns texture blending in the horizontal direction
-            (u direction) on or off.  The default is on.
+         * @brief the blendu option turns texture blending in the horizontal direction
+            (u direction) on or off.  the default is on.
         **/
         bool blendu{true};
         /**
-         * @brief The blendv option turns texture blending in the vertical direction
-         *  (v direction) on or off.  The default is on.
+         * @brief the blendv option turns texture blending in the vertical direction
+         *  (v direction) on or off.  the default is on.
          */
         bool blendv{true};
         /**
-         *  The boost option increases the sharpness, or clarity. If you render animations with boost,
+         *  the boost option increases the sharpness, or clarity. if you render animations with boost,
          *you may experience some texture crawling.
          *
-         * Value is any non-negative f32ing point value representing the
+         * value is any non-negative f32ing point value representing the
          * degree of increased clarity; the greater the value, the greater the
-         * clarity.  You should start with a boost value of no more than 1 or 2 and
-         * increase the value as needed. Note that larger values have more
+         * clarity.  you should start with a boost value of no more than 1 or 2 and
+         * increase the value as needed. note that larger values have more
          * potential to introduce texture crawling when animated.
          **/
         f32 boost{0};
         /**
-         *  The mm option modifies the range over which scalar or color texture
-         * values may vary.  This has an effect only during rendering and does not
-         * change the file. It uses two values: base and gain.
+         *  the mm option modifies the range over which scalar or color texture
+         * values may vary.  this has an effect only during rendering and does not
+         * change the file. it uses two values: base and gain.
          *
          *  "base" adds a base value to the texture values.  A positive value makes
-         * everything brighter; a negative value makes everything dimmer.  The
+         * everything brighter; a negative value makes everything dimmer.  the
          * default is 0; the range is unlimited.
          *
-         *  "gain" expands the range of the texture values.  Increasing the number
-         * increases the contrast.  The default is 1; the range is unlimited.
+         *  "gain" expands the range of the texture values.  increasing the number
+         * increases the contrast.  the default is 1; the range is unlimited.
          */
         amal::vec2 mm{0.0f, 1.0f};
         /**
-         * The option offsets the position of the texture map on the surface by
-         * shifting the position of the map origin.  The default is 0, 0, 0.
+         * the option offsets the position of the texture map on the surface by
+         * shifting the position of the map origin.  the default is 0, 0, 0.
          *
          * "u" is the value for the horizontal direction of the texture
          *
@@ -58,8 +58,8 @@ namespace aecl::scene::obj
          */
         amal::vec3 offset{0.0f, 0.0f, 0.0f};
         /**
-         * The option scales the size of the texture pattern on the textured
-         * surface by expanding or shrinking the pattern.  The default is 1, 1, 1.
+         * the option scales the size of the texture pattern on the textured
+         * surface by expanding or shrinking the pattern.  the default is 1, 1, 1.
          *
          * "u" is the value for the horizontal direction of the texture
          *
@@ -72,12 +72,12 @@ namespace aecl::scene::obj
          */
         amal::vec3 scale{1.0f, 1.0f, 1.0f};
         /**
-         * The option turns on turbulence for textures. Adding turbulence to a
+         * the option turns on turbulence for textures. adding turbulence to a
          * texture along a specified direction adds variance to the original image
          * and allows a simple image to be repeated over a larger area without
          * noticeable tiling effects.
          *
-         * Turbulence also lets you use a 2D image as if it were a solid texture,
+         * turbulence also lets you use a 2D image as if it were a solid texture,
          * similar to 3D procedural textures like marble and granite.
          *
          * "u" is the value for the horizontal direction of the texture
@@ -89,67 +89,67 @@ namespace aecl::scene::obj
          * "w" is an optional argument.
          * "w" is a value used for the depth of the texture turbulence.
          *
-         * By default, the turbulence for every texture map used in a material is
-         * uvw = (0,0,0).  This means that no turbulence will be applied and the 2D
+         * by default, the turbulence for every texture map used in a material is
+         * uvw = (0,0,0).  this means that no turbulence will be applied and the 2D
          * texture will behave normally.
          *
-         * Only when you raise the turbulence values above zero will you see the
+         * only when you raise the turbulence values above zero will you see the
          * effects of turbulence.
          */
         amal::vec3 turbulence{0.0f, 0.0f, 0.0f};
         /**
-         * The option specifies the resolution of texture created when an
-         * image is used.  The default texture size is the largest power of two
+         * the option specifies the resolution of texture created when an
+         * image is used.  the default texture size is the largest power of two
          * that does not exceed the original image size.
          *
-         * If the source image is an exact power of 2, the texture cannot be built
-         * any larger.  If the source image size is not an exact power of 2, you
+         * if the source image is an exact power of 2, the texture cannot be built
+         * any larger.  if the source image size is not an exact power of 2, you
          * can specify that the texture be built at the next power of 2 greater
          * than the source image size.
          *
-         * The original image should be square, otherwise, it will be scaled to
+         * the original image should be square, otherwise, it will be scaled to
          * fit the closest square size that is not larger than the original.
-         * Scaling reduces sharpness.
+         * scaling reduces sharpness.
          */
         int resolution{0};
         /**
-         * The -clamp option turns clamping on or off.  When clamping is on,
-         * textures are restricted to 0-1 in the uvw range.  The default is off.
+         * the -clamp option turns clamping on or off.  when clamping is on,
+         * textures are restricted to 0-1 in the uvw range.  the default is off.
          *
-         *  When clamping is turned on, one copy of the texture is mapped onto the
+         *  when clamping is turned on, one copy of the texture is mapped onto the
          * surface, rather than repeating copies of the original texture across the
-         * surface of a polygon, which is the default.  Outside of the origin
+         * surface of a polygon, which is the default.  outside of the origin
          * texture, the underlying material is unchanged.
          *
          *  A postage stamp on an envelope or a label on a can of soup is an
          * example of a texture with clamping turned on.  A tile floor or a
          * sidewalk is an example of a texture with clamping turned off.
          *
-         * Two-dimensional textures are clamped in the u and v dimensions; 3D
+         * two-dimensional textures are clamped in the u and v dimensions; 3D
          * procedural textures are clamped in the u, v, and w dimensions.
          **/
         bool clamp{false};
         /**
-         *  The option specifies a bump multiplier. You can use it only with
-         *  the "bump" statement.  Values stored with the texture or procedural
+         *  the option specifies a bump multiplier. you can use it only with
+         *  the "bump" statement.  values stored with the texture or procedural
          *  texture file are multiplied by this value before they are applied to the
          *  surface.
          *
-         *  The value can be positive or negative. Extreme bump multipliers may cause odd visual results
-         * because only the surface normal is perturbed and the surface position does not change. For
+         *  the value can be positive or negative. extreme bump multipliers may cause odd visual results
+         * because only the surface normal is perturbed and the surface position does not change. for
          * best results, use values between 0 and 1.
          */
         f32 bump_intensity{1.0f};
         /**
-         * The imfchan option specifies the channel used to create a scalar or
-         * bump texture.  Scalar textures are applied to:
+         * the imfchan option specifies the channel used to create a scalar or
+         * bump texture.  scalar textures are applied to:
          *
          * transparency
          * specular exponent
          * decal
          * displacement
          *
-         * The channel choices are:
+         * the channel choices are:
          *
          * r specifies the red channel.
          * g specifies the green channel.
@@ -158,57 +158,60 @@ namespace aecl::scene::obj
          * l specifies the luminance channel.
          * z specifies the z-depth channel.
          *
-         * The default for bump and scalar textures is "l" (luminance), unless you
-         * are building a decal.  In that case, the default is "m" (matte).
+         * the default for bump and scalar textures is "l" (luminance), unless you
+         * are building a decal.  in that case, the default is "m" (matte).
          **/
         char imfchan{0};
 
         acul::string type;
     };
 
-    struct ColorOption
+    struct color_option
     {
-        enum class Type
+        enum class type
         {
-            RGB,
-            XYZ
+            rgb,
+            xyz
         };
-        Type type{Type::RGB};
+        enum type type
+        {
+            type::rgb
+        };
         amal::vec3 value{1.0f, 1.0f, 1.0f};
     };
 
-    // OBJ Material in accoring MTL file format specification
-    struct Material
+    // OBJ material in accoring MTL file format specification
+    struct material
     {
         /**
-         * @brief Material name
+         * @brief material name
          */
         acul::string name;
 
         /**
-         * @brief Specifies ambient color, to account for light that is scattered about
+         * @brief specifies ambient color, to account for light that is scattered about
          * the entire scene using values between 0 and 1 for the RGB components
          */
-        ColorOption Ka;
+        color_option ka;
         /**
-         * @brief Specifies diffuse color, which typically contributes most of the color
+         * @brief specifies diffuse color, which typically contributes most of the color
          * to an object
          */
-        ColorOption Kd;
-        // Specifies specular color, the color seen where the surface is shiny and mirror-like
-        ColorOption Ks;
+        color_option kd;
+        // specifies specular color, the color seen where the surface is shiny and mirror-like
+        color_option ks;
         /**
-         * @brief Specifies diffuse color, which typically contributes most of the color Defines the
-         * focus of specular highlights in the material. Ns values normally range from 0 to 1000, with a
+         * @brief specifies diffuse color, which typically contributes most of the color defines the
+         * focus of specular highlights in the material. ns values normally range from 0 to 1000, with a
          * high value resulting in a tight, concentrated highlight.
          */
-        f32 Ns{10.0f};
+        f32 ns{10.0f};
         /**
          * @brief defines the optical density (aka index of refraction) in the current material.
-         * The values can range from 0.001 to 10. A value of 1.0 means that light does not
+         * the values can range from 0.001 to 10. A value of 1.0 means that light does not
          * bend as it passes through an object.
          */
-        f32 Ni;
+        f32 ni;
         /**
          * @brief specifies a factor for dissolve, how much this material dissolves into the background.
          * A factor of 1.0 is fully opaque. A factor of 0.0 is completely transparent.
@@ -216,75 +219,75 @@ namespace aecl::scene::obj
         f32 d{1.0};
         /**
          * @brief specifies the transparency of the material as a value between 0.0 and 1.0.
-         * Tr euqals: 1.0 - d
+         * tr euqals: 1.0 - d
          */
-        f32 Tr{0.0f};
+        f32 tr{0.0f};
 
         /**
-         * The Tf statement specifies the transmission filter using RGB/XYZ values.
+         * the tf statement specifies the transmission filter using RGB/XYZ values.
          *
          * "r g b" are the values for the red, green, and blue components of the
-         * atmosphere.  The g and b arguments are optional.  If only r is
-         * specified, then g, and b are assumed to be equal to r.  The r g b values
-         * are normally in the range of 0.0 to 1.0.  Values outside this range
+         * atmosphere.  the g and b arguments are optional.  if only r is
+         * specified, then g, and b are assumed to be equal to r.  the r g b values
+         * are normally in the range of 0.0 to 1.0.  values outside this range
          * increase or decrease the relectivity accordingly.
          *
          */
-        ColorOption Tf;
+        color_option tf;
         /**
-         * Specifies an illumination model, using a numeric value.
-         * The value 0 represents the simplest illumination model,
-         * relying on the Kd for the material modified by a texture map specified in a map_Kd statement
-         * if present. The compilers of this resource believe that the choice of illumination model is
-         * irrelevant for 3D printing use and is ignored on import by some software applications. For
-         * example, the MTL Loader in the threejs Javascript library appears to ignore illum statements.
+         * specifies an illumination model, using a numeric value.
+         * the value 0 represents the simplest illumination model,
+         * relying on the kd for the material modified by a texture map specified in a map_Kd statement
+         * if present. the compilers of this resource believe that the choice of illumination model is
+         * irrelevant for 3D printing use and is ignored on import by some software applications. for
+         * example, the MTL loader in the threejs javascript library appears to ignore illum statements.
          *
-         * Possible values:
-         * 0. Color on and Ambient off
-         * 1. Color on and Ambient on
-         * 2. Highlight on
-         * 3. Reflection on and Ray trace on
-         * 4. Transparency: Glass on, Reflection: Ray trace on
-         * 5. Reflection: Fresnel on and Ray trace on
-         * 6. Transparency: Refraction on, Reflection: Fresnel off and Ray trace on
-         * 7. Transparency: Refraction on, Reflection: Fresnel on and Ray trace on
-         * 8. Reflection on and Ray trace off
-         * 9. Transparency: Glass on, Reflection: Ray trace off
-         * 10. Casts shadows onto invisible surfaces
+         * possible values:
+         * 0. color on and ambient off
+         * 1. color on and ambient on
+         * 2. highlight on
+         * 3. reflection on and ray trace on
+         * 4. transparency: glass on, reflection: ray trace on
+         * 5. reflection: fresnel on and ray trace on
+         * 6. transparency: refraction on, reflection: fresnel off and ray trace on
+         * 7. transparency: refraction on, reflection: fresnel on and ray trace on
+         * 8. reflection on and ray trace off
+         * 9. transparency: glass on, reflection: ray trace off
+         * 10. casts shadows onto invisible surfaces
          */
         int illum;
 
-        /// PBR Workflow
-        f32 Pr;
-        f32 Pm;
-        f32 Ps;
-        f32 Ke;
-        f32 Pc;
-        f32 Pcr;
+        /// PBR workflow
+        f32 pr;
+        f32 pm;
+        f32 ps;
+        f32 ke;
+        f32 pc;
+        f32 pcr;
         f32 aniso;
         f32 anisor;
 
-        /// Textures
+        /// textures
 
-        TextureOption map_Ka;
-        TextureOption map_Kd;
-        TextureOption map_Ks;
-        TextureOption map_Ns;
-        TextureOption map_d;
-        TextureOption map_Tr;
-        TextureOption map_bump;
-        TextureOption disp;
-        TextureOption decal;
-        TextureOption refl;
+        texture_option map_Ka;
+        texture_option map_Kd;
+        texture_option map_Ks;
+        texture_option map_Ns;
+        texture_option map_d;
+        texture_option map_Tr;
+        texture_option map_bump;
+        texture_option disp;
+        texture_option decal;
+        texture_option refl;
 
-        /// PBR Workflow
-        TextureOption map_Pr;
-        TextureOption map_Pm;
-        TextureOption map_Ps;
-        TextureOption map_Ke;
-        TextureOption norm;
+        /// PBR workflow
+        texture_option map_Pr;
+        texture_option map_Pm;
+        texture_option map_Ps;
+        texture_option map_Ke;
+        texture_option norm;
     };
 
-    void parse_mtl_line(const acul::string_view &line, acul::vector<Material> &materials, int &mat_index,
+    void parse_mtl_line(const acul::string_view &line, acul::vector<material> &materials, int &mat_index,
                         int line_index);
 } // namespace aecl::scene::obj

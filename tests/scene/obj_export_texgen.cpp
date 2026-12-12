@@ -1,6 +1,6 @@
+#include <acul/cstring.hpp>
 #include <acul/memory/shared_ptr.hpp>
 #include <acul/memory/unique_ptr.hpp>
-#include <acul/cstring.hpp>
 #include <acul/utility.hpp>
 #include <aecl/image/import.hpp>
 #include <aecl/scene/obj/export.hpp>
@@ -13,16 +13,17 @@ void test_obj_export_texgen()
     create_test_environment(env);
     using namespace aecl::scene;
     auto path = acul::path(env.output_dir);
-    obj::Exporter exporter(path / "export_origin.obj");
+    obj::exporter exporter(path / "export_origin.obj");
     exporter.mesh_flags =
-        MeshExportFlagBits::export_normals | MeshExportFlagBits::export_uv | MeshExportFlagBits::transform_reverse_y;
-    exporter.material_flags = MaterialExportFlags::texture_origin;
-    exporter.obj_flags = obj::ObjExportFlagBits::object_policy_objects | obj::ObjExportFlagBits::materials_pbr;
+        mesh_export_flags::export_normals | mesh_export_flags::export_uv | mesh_export_flags::transform_reverse_y;
+    exporter.material_flags = material_export_flags::texture_origin;
+    exporter.mesh_policy = obj::export_mesh_policy::objects;
+    exporter.material_policy = obj::export_material_policy::pbr;
 
     create_objects(exporter.objects);
-    auto mat = acul::make_shared<umbf::MaterialRange>();
+    auto mat = acul::make_shared<umbf::material_range>();
     mat->mat_id = 0;
-    exporter.objects.front().blocks.push_back(acul::make_unique<umbf::MaterialRange>(*mat));
+    exporter.objects.front().blocks.push_back(acul::make_unique<umbf::material_range>(*mat));
 
     create_materials(exporter.materials);
 
@@ -32,22 +33,22 @@ void test_obj_export_texgen()
 
     ACUL_ASSERT(exporter.save().success());
 
-    // Embedded textures are exported directly from prepared pixels.
+    // embedded textures are exported directly from prepared pixels.
     unsigned char pixels[] = {17, 42, 230, 255, 100, 80, 0, 127};
-    auto image = acul::make_shared<umbf::Image2D>();
+    auto image = acul::make_shared<umbf::image2d>();
     image->width = 2u;
     image->height = 1u;
     image->channels = {"R", "G", "B", "A"};
-    image->format = {umbf::ImageFormat::Type::uint, 1u};
+    image->format = {umbf::image_type::uint, 1u};
     image->pixels = pixels;
-    aecl::Asset embedded;
+    aecl::asset embedded;
     embedded.header.type_sign = umbf::sign_block::format::image;
-    embedded.blocks.push_back(acul::make_unique<umbf::Image2D>(*image));
+    embedded.blocks.push_back(acul::make_unique<umbf::image2d>(*image));
     exporter.textures[0] = acul::move(embedded);
     ACUL_ASSERT(exporter.save().success());
     auto *loader = aecl::image::get_importer_by_path(path / "tex" / "export_origin_texture_0.png");
     ACUL_ASSERT(loader);
-    acul::vector<umbf::Image2D> restored;
+    acul::vector<umbf::image2d> restored;
     ACUL_ASSERT(loader->load(path / "tex" / "export_origin_texture_0.png", restored));
     ACUL_ASSERT(restored.size() == 1u && restored[0].size() == sizeof(pixels));
     ACUL_ASSERT(acul::memcmp(restored[0].pixels, pixels, sizeof(pixels)) == 0);

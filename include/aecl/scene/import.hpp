@@ -5,12 +5,11 @@
 
 namespace aecl::scene
 {
-
-    class ILoader
+    class loader
     {
     public:
-        ILoader(const acul::string &filename) : _path(filename) {}
-        virtual ~ILoader() = default;
+        loader(const acul::string &filename) : _path(filename) {}
+        virtual ~loader() = default;
 
         virtual acul::op_result read_source() = 0;
 
@@ -27,14 +26,14 @@ namespace aecl::scene
 
         const acul::string path() const { return _path; }
 
-        // Get the list of imported objects
-        acul::vector<Asset> &objects() { return _objects; }
+        // get the list of imported objects
+        acul::vector<asset> &objects() { return _objects; }
 
-        // Get the list of imported materials
-        acul::vector<Asset> &materials() { return _materials; }
+        // get the list of imported materials
+        acul::vector<asset> &materials() { return _materials; }
 
-        // Get the list of imported textures
-        acul::vector<Asset> &images() { return _images; }
+        // get the list of imported textures
+        acul::vector<asset> &images() { return _images; }
 
         inline void clear()
         {
@@ -46,8 +45,8 @@ namespace aecl::scene
 
     protected:
         acul::string _path, _error;
-        acul::vector<Asset> _objects;
-        acul::vector<Asset> _images;
-        acul::vector<Asset> _materials;
+        acul::vector<asset> _objects;
+        acul::vector<asset> _images;
+        acul::vector<asset> _materials;
     };
 } // namespace aecl::scene

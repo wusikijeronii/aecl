@@ -13,7 +13,7 @@ void test_image_export()
     auto p = acul::path(env.data_dir) / "image.png";
     auto loader = aecl::image::get_importer_by_path(p);
     ACUL_ASSERT(loader);
-    acul::vector<umbf::Image2D> images;
+    acul::vector<umbf::image2d> images;
     ACUL_ASSERT(loader->load(p, images));
     ACUL_ASSERT(!images.empty());
     auto &inp = images.front();
@@ -22,52 +22,52 @@ void test_image_export()
     using namespace aecl::image;
 
     // BMP
-    bmp::Params bmpp(inp, 72.0f, false);
-    ACUL_ASSERT(bmp::save(op / "image_export.bmp", bmpp));
+    bmp::params bmp_params(inp, 72.0f, false);
+    ACUL_ASSERT(bmp::save(op / "image_export.bmp", bmp_params));
 
     // GIF
-    gif::Params gifp(images);
-    ACUL_ASSERT(gif::save(op / "image_export.gif", gifp));
+    gif::params gif_params(images);
+    ACUL_ASSERT(gif::save(op / "image_export.gif", gif_params));
 
     // HDR
-    hdr::Params hdrp(inp);
-    ACUL_ASSERT(hdr::save(op / "image_export.hdr", hdrp));
+    hdr::params hdr_params(inp);
+    ACUL_ASSERT(hdr::save(op / "image_export.hdr", hdr_params));
 
     // JPEG
-    jpeg::Params jpegp(inp);
-    ACUL_ASSERT(jpeg::save(op / "image_export.jpg", jpegp));
+    jpeg::params jpeg_params(inp);
+    ACUL_ASSERT(jpeg::save(op / "image_export.jpg", jpeg_params));
 
-    // OpenEXR
-    openexr::Params openEXRp(images);
-    ACUL_ASSERT(openexr::save(op / "image_export.exr", openEXRp, 2));
+    // open_exr
+    openexr::params open_exr_params(images);
+    ACUL_ASSERT(openexr::save(op / "image_export.exr", open_exr_params, 2));
 
     // PNG
-    png::Params pngp(inp);
-    ACUL_ASSERT(png::save(op / "image_export.png", pngp, 1));
+    png::params png_params(inp);
+    ACUL_ASSERT(png::save(op / "image_export.png", png_params, 1));
 
     // PNM
-    pnm::Params pnmp(inp);
-    ACUL_ASSERT(pnm::save(op / "image_export.ppm", pnmp));
+    pnm::params pnm_params(inp);
+    ACUL_ASSERT(pnm::save(op / "image_export.ppm", pnm_params));
 
-    // Targa
-    targa::Params targap(inp);
-    ACUL_ASSERT(targa::save(op / "image_export.tga", targap));
+    // targa
+    targa::params targa_params(inp);
+    ACUL_ASSERT(targa::save(op / "image_export.tga", targa_params));
 
     // TIFF
-    tiff::Params tiffp(images);
-    ACUL_ASSERT(tiff::save(op / "image_export.tiff", tiffp, 1));
+    tiff::params tiff_params(images);
+    ACUL_ASSERT(tiff::save(op / "image_export.tiff", tiff_params, 1));
 
-    // WebP
-    webp::Params webpp(inp);
-    ACUL_ASSERT(webp::save(op / "image_export.webp", webpp));
+    // web_p
+    webp::params webp_params(inp);
+    ACUL_ASSERT(webp::save(op / "image_export.webp", webp_params));
 
     // UMBF
-    aecl::image::umbf::Params umbfp{inp};
+    aecl::image::umbf::params umbf_params{inp};
     const auto umbf_path = op / "image_export.umia";
-    ACUL_ASSERT(aecl::image::umbf::save(umbf_path, umbfp));
+    ACUL_ASSERT(aecl::image::umbf::save(umbf_path, umbf_params));
     auto umbf_loader = aecl::image::get_importer_by_path(umbf_path);
     ACUL_ASSERT(umbf_loader);
-    acul::vector<::umbf::Image2D> restored_images;
+    acul::vector<::umbf::image2d> restored_images;
     ACUL_ASSERT(umbf_loader->load(umbf_path, restored_images));
     ACUL_ASSERT(restored_images.size() == 1u);
     const auto &restored = restored_images.front();
