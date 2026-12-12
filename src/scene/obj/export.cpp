@@ -1,6 +1,5 @@
 #include <acul/algorithm.hpp>
 #include <acul/io/fs/file.hpp>
-#include <acul/io/fs/path.hpp>
 #include <acul/memory/shared_ptr.hpp>
 #include <acul/string/utils.hpp>
 #include <acul/utility.hpp>
@@ -28,8 +27,7 @@ namespace aecl::scene::obj
         return bool(flags & mesh_export_flags::transform_reverse_x) ^
                bool(flags & mesh_export_flags::transform_reverse_y) ^
                bool(flags & mesh_export_flags::transform_reverse_z) ^
-               bool(flags & mesh_export_flags::transform_swap_xy) ^
-               bool(flags & mesh_export_flags::transform_swap_xz) ^
+               bool(flags & mesh_export_flags::transform_swap_xy) ^ bool(flags & mesh_export_flags::transform_swap_xz) ^
                bool(flags & mesh_export_flags::transform_swap_yz);
     }
 
@@ -269,69 +267,49 @@ namespace aecl::scene::obj
         return true;
     }
 
-    void write_default_material(acul::ofstream &os, bool use_pbr)
+    static void write_default_material(acul::stringstream &os, bool use_pbr)
     {
-        acul::stringstream mat_block;
-        mat_block << "newmtl default\n";
-        write_vec3_as_rgb(mat_block, "ka", {1, 1, 1});
-        write_vec3_as_rgb(mat_block, "kd", {1, 1, 1});
-        write_vec3_as_rgb(mat_block, "ks", {1, 1, 1});
-        write_number(mat_block, "ns", 80);
+        os << "\nnewmtl default\n";
+        write_vec3_as_rgb(os, "ka", {1, 1, 1});
+        write_vec3_as_rgb(os, "kd", {1, 1, 1});
+        write_vec3_as_rgb(os, "ks", {1, 1, 1});
+        write_number(os, "ns", 80);
         if (use_pbr)
         {
-            write_number(mat_block, "pr", 0.33);
-            write_number(mat_block, "pm", 1);
+            write_number(os, "pr", 0.33);
+            write_number(os, "pm", 1);
         }
-        write_number(mat_block, "illum", 7);
-        os << "\n" << mat_block.str().c_str();
+        write_number(os, "illum", 7);
     }
 
     bool exporter::write_material(const umbf::material_binding *material_info, const umbf::material *material,
-                                  acul::ostream &os)
+                                  acul::stringstream &os)
     {
-        acul::stringstream mat_block;
-        mat_block << "newmtl " << material_info->name << "\n";
-        write_vec3_as_rgb(mat_block, "ka", {1, 1, 1});
+        os << "\nnewmtl " << material_info->name << "\n";
+        write_vec3_as_rgb(os, "ka", {1, 1, 1});
         if (!material)
         {
             _error = "material target must be resolved before OBJ export";
             return false;
         }
-        write_vec3_as_rgb(mat_block, "kd", material->albedo.rgb);
+        write_vec3_as_rgb(os, "kd", material->albedo.rgb);
         if (material->albedo.textured)
         {
-            if (!write_texture(mat_block, "map_Kd", material->albedo.texture_id)) return false;
+            if (!write_texture(os, "map_Kd", material->albedo.texture_id)) return false;
         }
-        write_vec3_as_rgb(mat_block, "ks", {1, 1, 1});
-        write_number(mat_block, "ns", 80);
+        write_vec3_as_rgb(os, "ks", {1, 1, 1});
+        write_number(os, "ns", 80);
         if (material_policy == export_material_policy::pbr)
         {
-            write_number(mat_block, "pr", 0.33);
-            write_number(mat_block, "pm", 1);
+            write_number(os, "pr", 0.33);
+            write_number(os, "pm", 1);
         }
-        write_number(mat_block, "illum", 7);
-        os << "\n" << mat_block.str().c_str();
+        write_number(os, "illum", 7);
         return true;
     }
 
-    bool exporter::write_mtllib_info(acul::ofstream &mtl_stream, acul::stringstream &obj_stream)
+    void exporter::collect_materials()
     {
-        if (material_flags != material_export_flags::none)
-        {
-            acul::string mtl_path = acul::fs::replace_extension(path, ".mtl");
-            mtl_stream.open(mtl_path.c_str());
-            if (!mtl_stream.is_open())
-            {
-                _error = acul::format("failed to write mtl file. error: %s", strerror(errno));
-                return false;
-            }
-            else
-            {
-                obj_stream << "mtllib ./" << acul::fs::get_filename(mtl_path) << "\n";
-                mtl_stream << "# AECL MTL exporter\n";
-            }
-        }
-
         for (auto &material : exporter::materials)
         {
             if (material.blocks.empty()) continue;
@@ -355,7 +333,6 @@ namespace aecl::scene::obj
                 }
             }
         }
-        return true;
     }
 
     u32 exporter::write_object(const aecl::asset &object, acul::stringstream &stream, size_t &position_count)
@@ -436,18 +413,19 @@ namespace aecl::scene::obj
         return op_code;
     }
 
-    bool exporter::write_mtl(acul::ofstream &stream)
+    bool exporter::write_mtl(const acul::string &mtl_path)
     {
-        if (material_flags == material_export_flags::none) return true;
-        if (!stream) return false;
+        acul::stringstream stream;
+        stream << "# AECL MTL exporter\n";
         if (!_all_materials_exist) write_default_material(stream, material_policy == export_material_policy::pbr);
         for (auto it = _material_map.begin(); it != _material_map.end(); it++)
         {
             auto &ref = it->second;
             if (!write_material(ref.info, ref.mat, stream)) return false;
         }
-        stream.close();
-        return !stream.fail();
+        if (acul::fs::write_text(mtl_path, stream.str())) return true;
+        _error = "failed to write mtl file: " + mtl_path;
+        return false;
     }
 
     acul::op_result exporter::save()
@@ -459,15 +437,21 @@ namespace aecl::scene::obj
         _all_materials_exist = true;
         acul::stringstream ss;
         ss << "# AECL OBJ exporter\n";
-        acul::ofstream mtl_stream;
-        u32 op_code = write_mtllib_info(mtl_stream, ss) ? 0 : AECL_OP_CODE_MATERIAL_ERROR;
+        acul::string mtl_path;
+        if (material_flags != material_export_flags::none)
+        {
+            mtl_path = acul::replace_extension(path, ".mtl");
+            ss << "mtllib ./" << acul::get_filename(mtl_path) << "\n";
+            collect_materials();
+        }
+        u32 op_code = 0;
         size_t position_count = 0;
         for (const auto &object : objects)
             if (!object.blocks.empty()) op_code |= write_object(object, ss, position_count);
 
         auto wr = acul::fs::write_by_block(path, ss.str().c_str(), 1024 * 1024);
         if (!wr.success()) return wr;
-        if (!write_mtl(mtl_stream))
+        if (!mtl_path.empty() && !write_mtl(mtl_path))
             return acul::op_result(ACUL_OP_WRITE_ERROR, AECL_OP_DOMAIN, AECL_OP_CODE_MATERIAL_ERROR);
         return acul::op_result(ACUL_OP_SUCCESS, AECL_OP_DOMAIN, op_code);
     }

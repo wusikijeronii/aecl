@@ -2,7 +2,6 @@
 #include <acul/functional/unique_function.hpp>
 #include <acul/hash/hl_hashmap.hpp>
 #include <acul/io/fs/file.hpp>
-#include <acul/io/fs/path.hpp>
 #include <acul/memory/unique_ptr.hpp>
 #include <acul/string/string_view_pool.hpp>
 #include <acul/utility.hpp>
@@ -120,9 +119,8 @@ namespace aecl::scene::obj
 
     bool parse_mtl(const acul::string &filename, acul::vector<material> &materials)
     {
-        acul::vector<char> buffer;
-        auto success = acul::fs::read_binary(filename, buffer);
-        if (!success) return false;
+        acul::string buffer;
+        if (!acul::fs::read_text(filename, buffer) || buffer.empty()) return false;
 
         acul::string_view_pool<char> pool;
         pool.reserve(buffer.size() / 40);
@@ -151,7 +149,7 @@ namespace aecl::scene::obj
             if (mtl.map_Kd.path.empty()) mat->albedo.rgb = mtl.kd.value;
             else
             {
-                acul::string parsed_path = acul::fs::replace_filename(base_path, mtl.map_Kd.path);
+                acul::string parsed_path = acul::replace_filename(base_path, mtl.map_Kd.path);
                 auto [it, inserted] = tex_map.insert({parsed_path, images.size()});
                 if (inserted)
                 {

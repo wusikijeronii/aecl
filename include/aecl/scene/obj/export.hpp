@@ -1,8 +1,6 @@
 #pragma once
 
 #include <acul/hash/hl_hashmap.hpp>
-#include <acul/io/ofstream.hpp>
-#include <acul/io/ostream.hpp>
 #include <acul/op_result.hpp>
 #include <acul/string/sstream.hpp>
 #include <acul/type_traits.hpp>
@@ -80,9 +78,9 @@ namespace aecl::scene::obj
         AECL_NO_EXPORT bool write_texture(acul::stringstream &os, const acul::string &token, u64 texture_id);
 
         AECL_NO_EXPORT bool write_material(const umbf::material_binding *material_info, const umbf::material *material,
-                                           acul::ostream &os);
-        AECL_NO_EXPORT bool write_mtllib_info(acul::ofstream &mtl_stream, acul::stringstream &obj_stream);
-        AECL_NO_EXPORT bool write_mtl(acul::ofstream &stream);
+                                           acul::stringstream &os);
+        AECL_NO_EXPORT void collect_materials();
+        AECL_NO_EXPORT bool write_mtl(const acul::string &mtl_path);
         AECL_NO_EXPORT u32 write_object(const asset &object, acul::stringstream &stream, size_t &position_count);
     };
 } // namespace aecl::scene::obj

@@ -1,7 +1,7 @@
 #include <acul/cstddef.hpp>
 #include <acul/functional/unique_function.hpp>
 #include <acul/hash/hashmap.hpp>
-#include <acul/io/fs/path.hpp>
+#include <acul/io/path.hpp>
 #include <acul/memory/unique_ptr.hpp>
 #include <acul/utility.hpp>
 #include <aecl/image/import.hpp>
@@ -97,7 +97,7 @@ namespace aecl::image
 
     loader *get_importer_by_path(const acul::string &path)
     {
-        switch (get_type_by_extension(acul::fs::get_extension(path)))
+        switch (get_type_by_extension(acul::get_extension(path)))
         {
             case type::bmp:
                 return acul::alloc<bmp_loader>();
