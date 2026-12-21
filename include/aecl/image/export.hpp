@@ -8,7 +8,7 @@ namespace aecl::image
 {
     struct oiio_params
     {
-        format format;
+        struct format format;
         acul::string error;
         oiio_params(struct format format) : format(format) {}
     };

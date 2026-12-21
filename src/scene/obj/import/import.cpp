@@ -32,7 +32,7 @@ namespace aecl::scene::obj
         int start_index;
         int range_end;
         acul::string name;
-        acul::unique_ptr<mesh> mesh;
+        acul::unique_ptr<struct mesh> mesh;
     };
 
     amal::vec3 calculate_normal(const parse_data_read &data, const acul::vector<amal::ivec3> &__restrict in_face)
