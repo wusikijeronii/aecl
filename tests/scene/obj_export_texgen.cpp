@@ -23,7 +23,7 @@ void test_obj_export_texgen()
     create_objects(exporter.objects);
     auto mat = acul::make_shared<umbf::material_range>();
     mat->mat_id = 0;
-    exporter.objects.front().blocks.push_back(acul::make_unique<umbf::material_range>(*mat));
+    exporter.objects.front().push_back(acul::make_unique<umbf::material_range>(*mat));
 
     create_materials(exporter.materials);
 
@@ -41,9 +41,8 @@ void test_obj_export_texgen()
     image->channels = {"R", "G", "B", "A"};
     image->format = {umbf::image_type::uint, 1u};
     image->pixels = pixels;
-    aecl::asset embedded;
-    embedded.header.type_sign = umbf::sign_block::format::image;
-    embedded.blocks.push_back(acul::make_unique<umbf::image2d>(*image));
+    umbf::block_list embedded;
+    embedded.push_back(acul::make_unique<umbf::image2d>(*image));
     exporter.textures[0] = acul::move(embedded);
     ACUL_ASSERT(exporter.save().success());
     auto *loader = aecl::image::get_importer_by_path(path / "tex" / "export_origin_texture_0.png");

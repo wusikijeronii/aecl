@@ -99,11 +99,11 @@ void create_cube_faces(acul::vector<umbf::scene::face> &faces)
                 6};
 }
 
-void create_objects(acul::vector<aecl::asset> &objects)
+void create_objects(acul::vector<umbf::block_list> &objects)
 {
     objects.emplace_back();
     auto &cube = objects.back();
-    cube.blocks.push_back(acul::make_unique<umbf::scene::object_info>(0u, "cube"));
+    cube.push_back(acul::make_unique<umbf::scene::object_info>(0u, "cube"));
     auto mesh = acul::make_shared<umbf::scene::mesh>();
     auto &model = mesh->geometry;
     create_cube_verticles(model.vertices);
@@ -112,10 +112,10 @@ void create_objects(acul::vector<aecl::asset> &objects)
     create_cube_faces(model.faces);
     model.group_count = 8;
     model.bounds = {{-100, -100, -100}, {100, 100, 100}};
-    cube.blocks.push_back(acul::make_unique<umbf::scene::mesh>(*mesh));
+    cube.push_back(acul::make_unique<umbf::scene::mesh>(*mesh));
 }
 
-void create_materials(acul::vector<aecl::asset> &materials)
+void create_materials(acul::vector<umbf::block_list> &materials)
 {
     auto mat = acul::make_shared<umbf::material>();
     mat->albedo.textured = true;
@@ -123,9 +123,9 @@ void create_materials(acul::vector<aecl::asset> &materials)
     auto meta = acul::make_shared<umbf::material_binding>();
     meta->name = "ecl:test:mat_e";
     meta->assignments.push_back(0);
-    aecl::asset asset;
-    asset.blocks.push_back(acul::make_unique<umbf::material>(*mat));
-    asset.blocks.push_back(acul::make_unique<umbf::material_binding>(*meta));
+    umbf::block_list asset;
+    asset.push_back(acul::make_unique<umbf::material>(*mat));
+    asset.push_back(acul::make_unique<umbf::material_binding>(*meta));
     materials.push_back(acul::move(asset));
 }
 

@@ -1,10 +1,15 @@
 # Application Extended Content Loader
 
 **AECL** is a C++ library for importing and exporting images and 3D scenes through a unified interface.   
-UMBF data structures are used as an intermediate representation for imported and exported assets. AECL does not implement the full UMBF feature set and uses an eager data model.
+Scene importers use an eager data model and expose imported scenes through a UMBF read descriptor backed by native in-memory blocks. Block ownership is transferred to the consumer on demand,
+without intermediate serialization or deserialization.
+
+This allows applications to share the same scene processing pipeline for imported assets and native UMBF files.
+AECL does not implement the full UMBF feature set.
 
 ## Limitations
-- Memory-mapped access is not supported.
+- Source files are processed eagerly.
+- Native in-memory blocks can only be consumed once.
 - Nested UMBF containers are not supported.
 
 ## Supported Formats

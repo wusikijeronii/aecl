@@ -1,7 +1,9 @@
 #pragma once
 
 #include <acul/op_result.hpp>
-#include "../asset.hpp"
+#include <umbf/ext/scene/scene.hpp>
+#include <umbf/version.h>
+#include "compose.hpp"
 
 namespace aecl::scene
 {
@@ -26,14 +28,15 @@ namespace aecl::scene
 
         const acul::string path() const { return _path; }
 
-        // get the list of imported objects
-        acul::vector<asset> &objects() { return _objects; }
-
-        // get the list of imported materials
-        acul::vector<asset> &materials() { return _materials; }
-
-        // get the list of imported textures
-        acul::vector<asset> &images() { return _images; }
+        acul::op_result take_descriptor(umbf::read_descriptor &descriptor)
+        {
+            umbf::block_list blocks;
+            ACUL_TRY(aecl::scene::compose(blocks, _objects, _materials, _images));
+            const umbf::header header{UMBF_VENDOR_ID, UMBF_VERSION, UMBF_VERSION, umbf::sign_block::format::scene};
+            ACUL_TRY(umbf::create_read_descriptor(header, acul::move(blocks), descriptor));
+            descriptor.path = acul::path(_path);
+            return acul::make_op_success();
+        }
 
         inline void clear()
         {
@@ -45,8 +48,8 @@ namespace aecl::scene
 
     protected:
         acul::string _path, _error;
-        acul::vector<asset> _objects;
-        acul::vector<asset> _images;
-        acul::vector<asset> _materials;
+        acul::vector<umbf::block_list> _objects;
+        acul::vector<umbf::block_list> _images;
+        acul::vector<umbf::block_list> _materials;
     };
 } // namespace aecl::scene

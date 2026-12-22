@@ -8,8 +8,8 @@
 
 void create_cube_verticles(acul::vector<umbf::scene::vertex> &vertices);
 void create_cube_faces(acul::vector<umbf::scene::face> &faces);
-void create_objects(acul::vector<aecl::asset> &objects);
-void create_materials(acul::vector<aecl::asset> &materials);
+void create_objects(acul::vector<umbf::block_list> &objects);
+void create_materials(acul::vector<umbf::block_list> &materials);
 
 inline void create_default_texture(acul::string &tex, const acul::path &data_dir)
 {
@@ -18,13 +18,12 @@ inline void create_default_texture(acul::string &tex, const acul::path &data_dir
 
 void create_generated_texture(acul::string &tex, const acul::path &tex_folder);
 
-inline aecl::asset target_texture(const acul::string &url)
+inline umbf::block_list target_texture(const acul::string &url)
 {
-    aecl::asset resource;
-    resource.header.type_sign = umbf::sign_block::format::target;
+    umbf::block_list resource;
     auto target = acul::make_unique<umbf::target>();
     target->header.type_sign = umbf::sign_block::format::image;
     target->url = url;
-    resource.blocks.push_back(acul::move(target));
+    resource.push_back(acul::move(target));
     return resource;
 }

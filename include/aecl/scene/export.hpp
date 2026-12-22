@@ -3,7 +3,8 @@
 #include <acul/enum.hpp>
 #include <acul/op_result.hpp>
 #include <umbf/ext/scene/scene.hpp>
-#include "../asset.hpp"
+#include <umbf/umbf.hpp>
+#include <umbf/version.h>
 
 namespace aecl::scene
 {
@@ -43,9 +44,9 @@ namespace aecl::scene
         acul::string path;
         mesh_export_flags mesh_flags;
         int material_flags;
-        acul::vector<asset> objects;
-        acul::vector<asset> materials;
-        acul::vector<asset> textures;
+        acul::vector<umbf::block_list> objects;
+        acul::vector<umbf::block_list> materials;
+        acul::vector<umbf::block_list> textures;
 
         /**
          * @brief create a scene exporter

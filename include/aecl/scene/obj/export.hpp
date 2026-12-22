@@ -81,6 +81,6 @@ namespace aecl::scene::obj
                                            acul::stringstream &os);
         AECL_NO_EXPORT void collect_materials();
         AECL_NO_EXPORT bool write_mtl(const acul::string &mtl_path);
-        AECL_NO_EXPORT u32 write_object(const asset &object, acul::stringstream &stream, size_t &position_count);
+        AECL_NO_EXPORT u32 write_object(const umbf::block_list &object, acul::stringstream &stream, size_t &position_count);
     };
 } // namespace aecl::scene::obj

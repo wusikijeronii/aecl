@@ -78,7 +78,7 @@ void test_obj_export_triangles()
     exporter.mesh_policy = obj::export_mesh_policy::groups;
     create_objects(exporter.objects);
     create_objects(exporter.objects);
-    auto &geometry = static_cast<umbf::scene::mesh &>(*exporter.objects.back().blocks[1]).geometry;
+    auto &geometry = static_cast<umbf::scene::mesh &>(*exporter.objects.back()[1]).geometry;
     for (auto &vertex : geometry.vertices) vertex.pos.x += 300.f;
     ++geometry.group_count;
     for (auto &face : geometry.faces)

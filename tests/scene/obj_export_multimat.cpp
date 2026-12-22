@@ -5,7 +5,7 @@
 #include "../env.hpp"
 #include "common.hpp"
 
-void create_multi_materials(acul::vector<aecl::asset> &materials, u64 object_id, u64 *materials_ids)
+void create_multi_materials(acul::vector<umbf::block_list> &materials, u64 object_id, u64 *materials_ids)
 {
     acul::id_gen generator;
     materials.resize(2);
@@ -19,8 +19,8 @@ void create_multi_materials(acul::vector<aecl::asset> &materials, u64 object_id,
         meta->id = generator();
         materials_ids[0] = meta->id;
         meta->assignments.push_back(object_id);
-        materials[0].blocks.push_back(acul::make_unique<umbf::material>(*mat));
-        materials[0].blocks.push_back(acul::make_unique<umbf::material_binding>(*meta));
+        materials[0].push_back(acul::make_unique<umbf::material>(*mat));
+        materials[0].push_back(acul::make_unique<umbf::material_binding>(*meta));
     }
     {
         auto mat = acul::make_shared<umbf::material>();
@@ -32,8 +32,8 @@ void create_multi_materials(acul::vector<aecl::asset> &materials, u64 object_id,
         meta->id = generator();
         materials_ids[1] = meta->id;
         meta->assignments.push_back(object_id);
-        materials[1].blocks.push_back(acul::make_unique<umbf::material>(*mat));
-        materials[1].blocks.push_back(acul::make_unique<umbf::material_binding>(*meta));
+        materials[1].push_back(acul::make_unique<umbf::material>(*mat));
+        materials[1].push_back(acul::make_unique<umbf::material_binding>(*meta));
     }
 }
 
@@ -52,7 +52,7 @@ void test_obj_export_multimat()
 
     create_objects(exporter.objects);
     acul::shared_ptr<umbf::scene::object_info> object;
-    for (const auto &block : exporter.objects.front().blocks)
+    for (const auto &block : exporter.objects.front())
     {
         if (block && block->signature() == umbf::sign_block::object_info)
         {
@@ -69,14 +69,14 @@ void test_obj_export_multimat()
     mat0->faces.resize(2);
     mat0->faces[0] = 2;
     mat0->faces[1] = 3;
-    exporter.objects.front().blocks.push_back(acul::make_unique<umbf::material_range>(*mat0));
+    exporter.objects.front().push_back(acul::make_unique<umbf::material_range>(*mat0));
 
     auto mat1 = acul::make_shared<umbf::material_range>();
     mat1->mat_id = materials_ids[1];
     mat1->faces.resize(2);
     mat1->faces[0] = 4;
     mat1->faces[1] = 5;
-    exporter.objects.front().blocks.push_back(acul::make_unique<umbf::material_range>(*mat1));
+    exporter.objects.front().push_back(acul::make_unique<umbf::material_range>(*mat1));
 
     auto state = exporter.save();
     exporter.clear();

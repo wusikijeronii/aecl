@@ -134,8 +134,8 @@ namespace aecl::scene::obj
     }
 
     void convert_to_materials(const acul::string &base_path, const acul::vector<material> &mtl_list,
-                              acul::hl_hashmap<acul::string, int> &mat_map, acul::vector<asset> &materials,
-                              acul::vector<asset> &images)
+                              acul::hl_hashmap<acul::string, int> &mat_map, acul::vector<umbf::block_list> &materials,
+                              acul::vector<umbf::block_list> &images)
     {
         acul::hl_hashmap<acul::string, size_t> tex_map;
         mat_map.reserve(mtl_list.size());
@@ -162,16 +162,14 @@ namespace aecl::scene::obj
                     target->checksum = 0;
                     images.emplace_back();
                     auto &image = images.back();
-                    create_asset_structure(image, umbf::sign_block::format::target);
-                    image.blocks.push_back(acul::move(target));
+                    image.push_back(acul::move(target));
                 }
                 mat->albedo.textured = true;
                 mat->albedo.texture_id = it->second;
             }
             auto &mat_rc = materials[i];
-            create_asset_structure(mat_rc, umbf::sign_block::format::material);
-            mat_rc.blocks.push_back(acul::move(mat));
-            mat_rc.blocks.push_back(acul::make_unique<umbf::material_binding>(generator(), mat_it->first));
+            mat_rc.push_back(acul::move(mat));
+            mat_rc.push_back(acul::make_unique<umbf::material_binding>(generator(), mat_it->first));
         }
     }
 
@@ -219,7 +217,7 @@ namespace aecl::scene::obj
         const parse_data_read &data, const acul::vector<group_range> &groups,
         const acul::hl_hashmap<acul::string, int> &mat_map,
         // out
-        acul::vector<asset> &materials, acul::vector<acul::vector<u32>> &ranges, acul::string &error)
+        acul::vector<umbf::block_list> &materials, acul::vector<acul::vector<u32>> &ranges, acul::string &error)
     {
         if (data.use_mtl.size() == 0) return;
         int um_id = 0;
@@ -241,13 +239,13 @@ namespace aecl::scene::obj
                     else
                     {
                         auto &material = materials[it->second];
-                        if (material.blocks.empty())
+                        if (material.empty())
                         {
                             error = "material resource is empty";
                             continue;
                         }
                         umbf::material_binding *binding = nullptr;
-                        for (const auto &block : material.blocks)
+                        for (const auto &block : material)
                         {
                             if (block && block->signature() == umbf::sign_block::material_info)
                             {
@@ -271,7 +269,7 @@ namespace aecl::scene::obj
 
     void assign_ranges_to_objects(parse_data_read &data, const acul::vector<acul::vector<u32>> &ranges,
                                   acul::hl_hashmap<acul::string, int> &mat_map, const acul::vector<group_range> &groups,
-                                  acul::vector<asset> &objects)
+                                  acul::vector<umbf::block_list> &objects)
     {
         for (size_t gr = 0; gr < ranges.size(); ++gr)
         {
@@ -294,7 +292,7 @@ namespace aecl::scene::obj
                         meta->mat_id = it->second;
                         for (; f < (int)data.f.size() && data.f[f].index < m_next; ++f)
                             meta->faces.push_back(f - group.start_index);
-                        objects[gr].blocks.push_back(acul::move(meta));
+                        objects[gr].push_back(acul::move(meta));
                     }
                 }
             }
@@ -358,9 +356,8 @@ namespace aecl::scene::obj
             }
             _objects.emplace_back();
             auto &object = _objects.back();
-            create_asset_structure(object, umbf::sign_block::format::none);
-            object.blocks.push_back(acul::make_unique<umbf::scene::object_info>(acul::id_gen()(), group.name));
-            object.blocks.push_back(acul::move(group.mesh));
+            object.push_back(acul::make_unique<umbf::scene::object_info>(acul::id_gen()(), group.name));
+            object.push_back(acul::move(group.mesh));
         }
     }
 

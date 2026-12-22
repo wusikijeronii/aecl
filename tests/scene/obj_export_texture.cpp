@@ -20,7 +20,7 @@ void test_obj_export_texture()
     create_objects(exporter.objects);
     auto mat = acul::make_shared<umbf::material_range>();
     mat->mat_id = 0;
-    exporter.objects.front().blocks.push_back(acul::make_unique<umbf::material_range>(*mat));
+    exporter.objects.front().push_back(acul::make_unique<umbf::material_range>(*mat));
 
     create_materials(exporter.materials);
 
@@ -41,7 +41,7 @@ void test_obj_export_texture()
     ACUL_ASSERT(exporter.error().find("unresolved texture target") != acul::string::npos);
     exporter.textures[0] = target_texture(texture);
     auto target_asset = target_texture(texture);
-    exporter.textures[0].blocks.push_back(acul::move(target_asset.blocks.front()));
+    exporter.textures[0].push_back(acul::move(target_asset.front()));
     ACUL_ASSERT(!exporter.save().success());
     ACUL_ASSERT(exporter.error().find("multiple texture targets") != acul::string::npos);
     exporter.textures.clear();

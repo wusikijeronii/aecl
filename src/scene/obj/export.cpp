@@ -158,14 +158,14 @@ namespace aecl::scene::obj
     {
         if (material_flags == material_export_flags::none || material_flags == material_export_flags::texture_none)
             return true;
-        if (texture_id >= textures.size() || textures[texture_id].blocks.empty())
+        if (texture_id >= textures.size() || textures[texture_id].empty())
         {
             _error = acul::format("missing texture resource #%" PRIu64, texture_id);
             return false;
         }
         umbf::image2d *image = nullptr;
         umbf::target *target = nullptr;
-        for (const auto &block : textures[texture_id].blocks)
+        for (const auto &block : textures[texture_id])
         {
             if (!block) continue;
             if (block->signature() == umbf::sign_block::image)
@@ -312,9 +312,9 @@ namespace aecl::scene::obj
     {
         for (auto &material : exporter::materials)
         {
-            if (material.blocks.empty()) continue;
+            if (material.empty()) continue;
             umbf::material *ptr = nullptr;
-            for (const auto &block : material.blocks)
+            for (const auto &block : material)
             {
                 if (!block) continue;
                 switch (block->signature())
@@ -335,10 +335,10 @@ namespace aecl::scene::obj
         }
     }
 
-    u32 exporter::write_object(const aecl::asset &object, acul::stringstream &stream, size_t &position_count)
+    u32 exporter::write_object(const umbf::block_list &object, acul::stringstream &stream, size_t &position_count)
     {
         umbf::scene::object_info *descriptor = nullptr;
-        for (const auto &block : object.blocks)
+        for (const auto &block : object)
         {
             if (block && block->signature() == umbf::sign_block::object_info)
             {
@@ -353,7 +353,7 @@ namespace aecl::scene::obj
         }
         umbf::scene::mesh *mesh = nullptr;
         acul::vector<acul::shared_ptr<umbf::material_range>> assignes;
-        for (const auto &block : object.blocks)
+        for (const auto &block : object)
         {
             if (!block) continue;
             switch (block->signature())
@@ -447,7 +447,7 @@ namespace aecl::scene::obj
         u32 op_code = 0;
         size_t position_count = 0;
         for (const auto &object : objects)
-            if (!object.blocks.empty()) op_code |= write_object(object, ss, position_count);
+            if (!object.empty()) op_code |= write_object(object, ss, position_count);
 
         auto wr = acul::fs::write_by_block(path, ss.str().c_str(), 1024 * 1024);
         if (!wr.success()) return wr;
