@@ -48,12 +48,6 @@ namespace aecl::image
 
     protected:
         format _format;
-
-        static bool
-        load_image(const std::unique_ptr<OIIO::ImageInput> &inp, int subimage,
-                   acul::unique_function<bool(const std::unique_ptr<OIIO::ImageInput> &, int, int, void *, size_t)>
-                       load_handler,
-                   ::umbf::image2d &info);
     };
 
     class bmp_loader final : public oiio_loader
