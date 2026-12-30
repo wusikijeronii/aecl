@@ -26,9 +26,19 @@ namespace aecl::image
          */
         virtual bool load(const acul::string &path, acul::vector<::umbf::image2d> &images) = 0;
 
+        // A texture consumer only needs the first layer. Formats without
+        // random access retain their existing import behaviour.
+        virtual bool load_first(const acul::string &path, acul::vector<::umbf::image2d> &images)
+        {
+            return load(path, images);
+        }
+
+        const ::umbf::image_layer_composition &composition() const { return _composition; }
+
         const acul::string &error() const { return _error; }
 
     protected:
+        ::umbf::image_layer_composition _composition;
         acul::string _error;
     };
 
@@ -48,12 +58,6 @@ namespace aecl::image
 
     protected:
         format _format;
-
-        static bool
-        load_image(const std::unique_ptr<OIIO::ImageInput> &inp, int subimage,
-                   acul::unique_function<bool(const std::unique_ptr<OIIO::ImageInput> &, int, int, void *, size_t)>
-                       load_handler,
-                   ::umbf::image2d &info);
     };
 
     class bmp_loader final : public oiio_loader
@@ -180,7 +184,10 @@ namespace aecl::image
          */
         virtual bool load(const acul::string &path, acul::vector<::umbf::image2d> &images) override;
 
+        bool load_first(const acul::string &path, acul::vector<::umbf::image2d> &images) override;
+
     private:
+        bool load_images(const acul::string &path, acul::vector<::umbf::image2d> &images, bool first_only);
         u32 _checksum = 0;
     };
 

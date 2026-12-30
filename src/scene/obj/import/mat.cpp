@@ -83,7 +83,9 @@ namespace aecl::scene::obj
                         int line_index)
     {
         if (line.empty() || line[0] == '\0' || line[0] == '#') return;
-        const char *token = line.data();
+        // The views share a file buffer. Keep C-string readers inside this record.
+        const acul::string record(line.data(), line.size());
+        const char *token = record.c_str();
         if (strncmp(token, "newmtl", 6) == 0)
         {
             token += 7;
@@ -91,18 +93,22 @@ namespace aecl::scene::obj
             materials.push_back(acul::move(material));
             ++mat_index;
         }
-        else if (token[0] == 'K')
+        else if (mat_index < 0) return;
+        else if (token[0] == 'K' || token[0] == 'k')
         {
             if (token[1] == 'a') process_mtl_color_option(token += 3, materials[mat_index].ka);
             else if (token[1] == 'd') process_mtl_color_option(token += 3, materials[mat_index].kd);
+            else if (token[1] == 's') process_mtl_color_option(token += 3, materials[mat_index].ks);
+            else if (token[1] == 'e')
+                materials[mat_index].has_emission = process_mtl_color_option(token += 3, materials[mat_index].ke);
         }
-        else if (token[0] == 'N')
+        else if (token[0] == 'N' || (token[0] == 'n' && token[1] != 'o'))
         {
             if (token[1] == 's') acul::stof(token += 3, materials[mat_index].ns);
             else if (token[1] == 'i') acul::stof(token += 3, materials[mat_index].ni);
         }
         else if (strncmp(token, "illum", 5) == 0) acul::stoi(token += 6, materials[mat_index].illum);
-        else if (token[0] == 'd') acul::stof(token += 2, materials[mat_index].d);
+        else if (token[0] == 'd' && acul::is_space(token[1])) acul::stof(token += 2, materials[mat_index].d);
         else if (token[0] == 'T')
         {
             if (token[1] == 'r')
@@ -142,7 +148,7 @@ namespace aecl::scene::obj
         else if (strncmp(token, "bump", 4) == 0) process_mtl_texture_option(token += 5, materials[mat_index].map_bump);
         else if (strncmp(token, "disp", 4) == 0) process_mtl_texture_option(token += 5, materials[mat_index].disp);
         else if (strncmp(token, "decal", 5) == 0) process_mtl_texture_option(token += 6, materials[mat_index].decal);
-        else if (token[0] == 'P') /// PBR workflow
+        else if (token[0] == 'P' || token[0] == 'p') /// PBR workflow
         {
             if (token[1] == 'r') acul::stof(token += 3, materials[mat_index].pr);
             else if (token[1] == 'm') acul::stof(token += 3, materials[mat_index].pm);

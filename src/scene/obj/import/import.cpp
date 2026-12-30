@@ -1,6 +1,9 @@
 #include <acul/algorithm.hpp>
+#include <algorithm>
+#include <cmath>
 #include <acul/functional/unique_function.hpp>
 #include <acul/hash/hl_hashmap.hpp>
+#include <acul/map.hpp>
 #include <acul/io/fs/file.hpp>
 #include <acul/memory/unique_ptr.hpp>
 #include <acul/string/string_view_pool.hpp>
@@ -133,11 +136,11 @@ namespace aecl::scene::obj
         return true;
     }
 
-    void convert_to_materials(const acul::string &base_path, const acul::vector<material> &mtl_list,
+    bool convert_to_materials(const acul::string &base_path, const acul::vector<material> &mtl_list,
                               acul::hl_hashmap<acul::string, int> &mat_map, acul::vector<asset> &materials,
                               acul::vector<asset> &images)
     {
-        acul::hl_hashmap<acul::string, size_t> tex_map;
+        acul::map<acul::string, size_t> tex_map;
         mat_map.reserve(mtl_list.size());
         materials.resize(mtl_list.size());
         auto generator = acul::id_gen();
@@ -146,10 +149,25 @@ namespace aecl::scene::obj
             auto &mtl = mtl_list[i];
             auto [mat_it, is_mat_inserted] = mat_map.emplace(mtl.name, i);
             auto mat = acul::make_unique<umbf::material>();
-            if (mtl.map_Kd.path.empty()) mat->albedo.rgb = mtl.kd.value;
-            else
-            {
-                acul::string parsed_path = acul::replace_filename(base_path, mtl.map_Kd.path);
+            mat->albedo.rgb = mtl.kd.value;
+            mat->specular_color = mtl.ks.value;
+            mat->metallic = std::clamp(mtl.pm, 0.f, 1.f);
+            // Prefer explicit PBR roughness. Match the Phong exponent approximately otherwise.
+            mat->roughness = mtl.pr >= 0.f ? std::min(mtl.pr, 1.f) : std::sqrt(2.f / (2.f + std::max(mtl.ns, 0.f)));
+            if (mtl.ni > 0) mat->ior = mtl.ni;
+            mat->coat_weight = std::clamp(mtl.pc, 0.f, 1.f);
+            mat->coat_roughness = std::clamp(mtl.pcr, 0.f, 1.f);
+            mat->sheen_color = amal::vec3(std::clamp(mtl.ps, 0.f, 1.f));
+            mat->emission = !mtl.has_emission && !mtl.map_Ke.path.empty() ? amal::vec3(1.f) : mtl.ke.value;
+            const float dissolve = std::clamp(mtl.d >= 0.f ? mtl.d : 1.f - mtl.tr, 0.f, 1.f);
+            // Refractive glass needs full coverage to keep both geometry boundaries.
+            if (mtl.illum == 4 || mtl.illum == 6 || mtl.illum == 7 || mtl.illum == 9)
+                mat->transmission = 1.f - dissolve;
+            else mat->opacity = dissolve;
+
+            auto texture = [&](const texture_option &map) -> i32 {
+                if (map.path.empty()) return -1;
+                acul::string parsed_path = acul::replace_filename(base_path, map.path);
                 auto [it, inserted] = tex_map.insert({parsed_path, images.size()});
                 if (inserted)
                 {
@@ -165,14 +183,20 @@ namespace aecl::scene::obj
                     create_asset_structure(image, umbf::sign_block::format::target);
                     image.blocks.push_back(acul::move(target));
                 }
-                mat->albedo.textured = true;
-                mat->albedo.texture_id = it->second;
-            }
+                return it->second;
+            };
+            const auto albedo = texture(mtl.map_Kd);
+            if (albedo > INT16_MAX) return false;
+            mat->albedo.texture_id = static_cast<i16>(albedo);
+            mat->albedo.textured = mat->albedo.texture_id >= 0;
+            mat->normal_texture = texture(mtl.norm);
+            mat->emission_texture = texture(mtl.map_Ke);
             auto &mat_rc = materials[i];
             create_asset_structure(mat_rc, umbf::sign_block::format::material);
             mat_rc.blocks.push_back(acul::move(mat));
             mat_rc.blocks.push_back(acul::make_unique<umbf::material_binding>(generator(), mat_it->first));
         }
+        return true;
     }
 
     void copy_write_data(parse_data_write &src, parse_data_read &dst)
@@ -377,7 +401,11 @@ namespace aecl::scene::obj
         }
         acul::hl_hashmap<acul::string, int> mat_map;
         acul::vector<acul::vector<u32>> face_mat_ranges;
-        convert_to_materials(_path, mtl_materials, mat_map, _materials, _images);
+        if (!convert_to_materials(mtl_path.str(), mtl_materials, mat_map, _materials, _images))
+        {
+            _error = "OBJ albedo index exceeds the UMBF material texture range";
+            return acul::op_result(ACUL_OP_READ_ERROR, AECL_OP_DOMAIN, AECL_OP_CODE_MATERIAL_ERROR);
+        }
         assign_materials_to_groups(_ctx->data, _ctx->groups, mat_map, _materials, face_mat_ranges, _error);
         assign_ranges_to_objects(_ctx->data, face_mat_ranges, mat_map, _ctx->groups, _objects);
         return acul::make_op_success();

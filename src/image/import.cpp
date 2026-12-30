@@ -10,63 +10,106 @@
 
 namespace aecl::image
 {
-    bool oiio_loader::load_image(
-        const std::unique_ptr<OIIO::ImageInput> &inp, int subimage,
-        acul::unique_function<bool(const std::unique_ptr<OIIO::ImageInput> &, int, int, void *, size_t)> load_handler,
-        umbf::image2d &info)
+    namespace
     {
-        info.pixels = acul::mem_allocator<acul::byte>::allocate(info.size());
-        return load_handler(inp, subimage, info.channels.size(), info.pixels, info.size());
+        // image2d is a non-owning block. Do not publish a partial set on decode failure.
+        struct pending_images
+        {
+            acul::vector<umbf::image2d> layers;
+            umbf::image_layer_composition composition;
+
+            ~pending_images()
+            {
+                for (auto &layer : layers) layer.release_pixels();
+            }
+
+            void commit(acul::vector<umbf::image2d> &dst, umbf::image_layer_composition &meta)
+            {
+                dst.reserve(dst.size() + layers.size());
+                for (auto &layer : layers)
+                {
+                    dst.push_back(acul::move(layer));
+                    layer.pixels = nullptr;
+                }
+                meta.layers = acul::move(composition.layers);
+            }
+        };
     }
 
     bool oiio_loader::load(const acul::string &path, acul::vector<umbf::image2d> &images)
     {
+        _error.clear();
+        _composition.layers.clear();
         auto inp = OIIO::ImageInput::open(path.c_str());
         if (!inp)
         {
             _error = OIIO::geterror().c_str();
             return false;
         }
-        acul::unique_function<bool(const std::unique_ptr<OIIO::ImageInput> &inp, int, int, void *, size_t)>
-            load_handler{nullptr};
-        umbf::image_format image_format;
-        for (int subimage{0}; inp->seek_subimage(subimage, 0); subimage++)
+        pending_images result;
+        const auto kind = get_type_by_extension(acul::get_extension(path));
+        bool named = true;
+        for (int part = 0; inp->seek_subimage(part, 0); ++part)
         {
-            const OIIO::ImageSpec &spec = inp->spec();
-            acul::vector<acul::string> channel_names(spec.channelnames.size());
-            for (int i = 0; i < spec.nchannels; i++) channel_names[i] = spec.channelnames[i].c_str();
-            umbf::image2d info;
-            info.width = spec.width;
-            info.height = spec.height;
-            info.channels = channel_names;
-            image_format.bytes_per_channel = spec.pixel_bytes() / spec.nchannels;
-            ACUL_ASSERT(image_format.bytes_per_channel <= 4);
-            image_format.type = _format.format_types[image_format.bytes_per_channel / 2];
-            info.pixels = nullptr;
-            if (!load_handler)
+            const auto &spec = inp->spec();
+            if (spec.width <= 0 || spec.height <= 0 || spec.nchannels <= 0 || spec.nchannels > UINT8_MAX ||
+                spec.depth != 1 || spec.deep)
             {
-                if (image_format.type == umbf::image_type::none)
-                {
-                    _error = "unsupported image format";
-                    return false;
-                }
-                OIIO::TypeDesc dst_type = umbf_format_to_oiio(image_format);
-                load_handler = [dst_type](const std::unique_ptr<OIIO::ImageInput> &inp, int subimage, int channels,
-                                          void *dst, size_t size) {
-                    if (!inp->read_image(subimage, 0, 0, channels, dst_type, dst)) return false;
-                    return true;
-                };
+                _error = "Unsupported image layout";
+                return false;
             }
-            info.format = image_format;
-            load_image(inp, subimage, acul::move(load_handler), info);
-            images.push_back(info);
+            result.layers.emplace_back();
+            auto &image = result.layers.back();
+            image.width = spec.width;
+            image.height = spec.height;
+            for (const auto &channel : spec.channelnames) image.channels.emplace_back(channel.c_str());
+            auto pixel = spec.format;
+            if (pixel != OIIO::TypeDesc::UINT8 && pixel != OIIO::TypeDesc::UINT16 &&
+                pixel != OIIO::TypeDesc::UINT32 && pixel != OIIO::TypeDesc::HALF && pixel != OIIO::TypeDesc::FLOAT)
+                pixel = OIIO::TypeDesc::FLOAT;
+            image.format = {pixel == OIIO::TypeDesc::HALF || pixel == OIIO::TypeDesc::FLOAT
+                                ? umbf::image_type::sfloat : umbf::image_type::uint,
+                            static_cast<u8>(pixel.size())};
+            const size_t stride = pixel.size() * spec.nchannels;
+            if (image.channels.size() != size_t(spec.nchannels) || size_t(image.width) > SIZE_MAX / stride / image.height)
+            {
+                _error = "Invalid image size";
+                return false;
+            }
+            image.pixels = acul::mem_allocator<acul::byte>::allocate(image.size());
+            if (!inp->read_image(part, 0, 0, spec.nchannels, pixel, image.pixels))
+            {
+                _error = inp->geterror().c_str();
+                return false;
+            }
+            auto name = spec.get_string_attribute(kind == type::tiff ? "ImageDescription" : "oiio:subimagename");
+            if (name.empty()) named = false;
+            else result.composition.layers.push_back({name.c_str()});
         }
-        inp->close();
-        return !images.empty();
+        if (!inp->close() || result.layers.empty())
+        {
+            _error = inp->geterror().c_str();
+            return false;
+        }
+        if (!named || (kind != type::openexr && kind != type::tiff)) result.composition.layers.clear();
+        result.commit(images, _composition);
+        return true;
     }
 
     bool umbf_loader::load(const acul::string &path, acul::vector<umbf::image2d> &images)
     {
+        return load_images(path, images, false);
+    }
+
+    bool umbf_loader::load_first(const acul::string &path, acul::vector<umbf::image2d> &images)
+    {
+        return load_images(path, images, true);
+    }
+
+    bool umbf_loader::load_images(const acul::string &path, acul::vector<umbf::image2d> &images, bool first_only)
+    {
+        _error.clear();
+        _composition.layers.clear();
         umbf::read_descriptor asset;
         auto res = umbf::create_read_descriptor(path, asset);
         if (!res.success())
@@ -75,23 +118,70 @@ namespace aecl::image
             return false;
         }
         _checksum = asset.file->checksum;
-        acul::unique_ptr<umbf::image2d> image;
-        for (auto block = asset.begin(); block != asset.end(); ++block)
+        pending_images result;
+        if (asset.file->sg_table.size() > 1)
         {
-            if (block->signature != umbf::sign_block::image) continue;
-            auto value = umbf::get_block(block);
-            if (value && value->signature() == umbf::sign_block::image)
-                image = acul::unique_ptr<umbf::image2d>(static_cast<umbf::image2d *>(value.release()));
-            break;
+            const auto status = umbf::read_image_composition(asset, result.composition);
+            if (status == umbf::layer_directory_status::invalid)
+            {
+                _error = "Invalid UMIA layer directory";
+                return false;
+            }
+            if (status == umbf::layer_directory_status::ready)
+            {
+                const auto &layers = result.composition.layers;
+                result.layers.reserve(first_only ? 1 : layers.size());
+                for (const auto &entry : layers)
+                {
+                    auto image = umbf::read_image_layer(asset, entry);
+                    if (!image)
+                    {
+                        _error = "Cannot read UMIA layer: " + entry.name;
+                        return false;
+                    }
+                    result.layers.push_back(acul::move(*image));
+                    if (first_only) break;
+                }
+                result.commit(images, _composition);
+                return true;
+            }
         }
-        if (!image)
+        auto &names = result.composition.layers;
+        auto it = asset.begin();
+        for (; it != asset.end(); ++it)
         {
-            _error = "provided file is not an image";
-            umbf::close_read_descriptor(asset);
+            if (it->signature == umbf::sign_block::image_layer_composition)
+            {
+                auto meta = it.read();
+                if (!meta || !names.empty())
+                {
+                    _error = "Invalid or duplicate layer composition";
+                    return false;
+                }
+                names = acul::move(static_cast<umbf::image_layer_composition *>(meta.get())->layers);
+            }
+            else if (it->signature == umbf::sign_block::image && it->tag == 0)
+            {
+                auto value = it.read();
+                if (!value)
+                {
+                    _error = "Invalid image layer";
+                    return false;
+                }
+                result.layers.push_back(acul::move(*static_cast<umbf::image2d *>(value.get())));
+            }
+        }
+        if (it.failed() || result.layers.empty() || (!names.empty() && names.size() != result.layers.size()))
+        {
+            _error = "Missing image or mismatched layer count";
             return false;
         }
-        images.push_back(acul::move(*image));
-        umbf::close_read_descriptor(asset);
+        if (names.empty())
+        {
+            for (size_t i = 1; i < result.layers.size(); ++i) result.layers[i].release_pixels();
+            result.layers.resize(1);
+        }
+        result.commit(images, _composition);
         return true;
     }
 

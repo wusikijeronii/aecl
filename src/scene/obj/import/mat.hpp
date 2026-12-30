@@ -205,18 +205,18 @@ namespace aecl::scene::obj
          * focus of specular highlights in the material. ns values normally range from 0 to 1000, with a
          * high value resulting in a tight, concentrated highlight.
          */
-        f32 ns{10.0f};
+        f32 ns = 0.0f;
         /**
          * @brief defines the optical density (aka index of refraction) in the current material.
          * the values can range from 0.001 to 10. A value of 1.0 means that light does not
          * bend as it passes through an object.
          */
-        f32 ni;
+        f32 ni = 1.5f;
         /**
          * @brief specifies a factor for dissolve, how much this material dissolves into the background.
          * A factor of 1.0 is fully opaque. A factor of 0.0 is completely transparent.
          */
-        f32 d{1.0};
+        f32 d = -1.0f;
         /**
          * @brief specifies the transparency of the material as a value between 0.0 and 1.0.
          * tr euqals: 1.0 - d
@@ -255,15 +255,16 @@ namespace aecl::scene::obj
          * 9. transparency: glass on, reflection: ray trace off
          * 10. casts shadows onto invisible surfaces
          */
-        int illum;
+        int illum = 2;
 
         /// PBR workflow
-        f32 pr;
-        f32 pm;
-        f32 ps;
-        f32 ke;
-        f32 pc;
-        f32 pcr;
+        f32 pr = -1.0f;
+        f32 pm = 0.0f;
+        f32 ps = 0.0f;
+        color_option ke{color_option::type::rgb, amal::vec3(0.0f)};
+        bool has_emission = false;
+        f32 pc = 0.0f;
+        f32 pcr = 0.1f;
         f32 aniso;
         f32 anisor;
 

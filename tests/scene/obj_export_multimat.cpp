@@ -1,6 +1,8 @@
 #include <acul/memory/shared_ptr.hpp>
 #include <acul/memory/unique_ptr.hpp>
 #include <aecl/scene/obj/export.hpp>
+#include <aecl/scene/obj/import.hpp>
+#include <cmath>
 #include <umbf/version.h>
 #include "../env.hpp"
 #include "common.hpp"
@@ -12,6 +14,14 @@ void create_multi_materials(acul::vector<aecl::asset> &materials, u64 object_id,
     {
         auto mat = acul::make_shared<umbf::material>();
         mat->albedo.rgb = amal::vec3(0.5, 1.0, 0.0f);
+        mat->roughness = 0.22f;
+        mat->metallic = 0.72f;
+        mat->coat_weight = 0.43f;
+        mat->coat_roughness = 0.17f;
+        mat->opacity = 0.75f;
+        mat->emission = {3.f, 2.f, 1.f};
+        mat->normal_texture = 0;
+        mat->emission_texture = 0;
         mat->albedo.textured = false;
         mat->albedo.texture_id = -1;
         auto meta = acul::make_shared<umbf::material_binding>();
@@ -25,6 +35,8 @@ void create_multi_materials(acul::vector<aecl::asset> &materials, u64 object_id,
     {
         auto mat = acul::make_shared<umbf::material>();
         mat->albedo.rgb = amal::vec3(1.0, 0.5, 0.0f);
+        mat->ior = 1.65f;
+        mat->transmission = 0.9f;
         mat->albedo.textured = false;
         mat->albedo.texture_id = -1;
         auto meta = acul::make_shared<umbf::material_binding>();
@@ -78,7 +90,27 @@ void test_obj_export_multimat()
     mat1->faces[1] = 5;
     exporter.objects.front().blocks.push_back(acul::make_unique<umbf::material_range>(*mat1));
 
+    acul::string texture;
+    create_default_texture(texture, env.data_dir);
+    exporter.textures.push_back(target_texture(texture));
     auto state = exporter.save();
     exporter.clear();
     ACUL_ASSERT(state.success());
+    obj::importer importer(acul::path(env.output_dir) / "export_origin.obj");
+    ACUL_ASSERT(importer.load().success());
+    ACUL_ASSERT(importer.images().size() == 1);
+    bool metal = false, glass = false;
+    for (const auto &asset : importer.materials())
+        for (const auto &block : asset.blocks)
+        {
+            if (block->signature() != umbf::sign_block::material) continue;
+            const auto &m = *static_cast<const umbf::material *>(block.get());
+            if (std::abs(m.metallic - 0.72f) < 1e-5f)
+                metal = std::abs(m.roughness - 0.22f) < 1e-5f && m.emission.x == 3.f &&
+                        std::abs(m.coat_weight - 0.43f) < 1e-5f && std::abs(m.coat_roughness - 0.17f) < 1e-5f &&
+                        m.opacity == 0.75f && m.transmission == 0.f && m.normal_texture == 0 && m.emission_texture == 0;
+            if (std::abs(m.ior - 1.65f) < 1e-5f)
+                glass = std::abs(m.transmission - 0.9f) < 1e-5f && m.opacity == 1.f;
+        }
+    ACUL_ASSERT(metal && glass);
 }

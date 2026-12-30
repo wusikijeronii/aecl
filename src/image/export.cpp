@@ -130,8 +130,91 @@ namespace aecl::image
         return out->close();
     }
 
+    static bool valid_layers(const ::umbf::image_layer_composition &composition,
+                             const acul::vector<::umbf::image2d> &images)
+    {
+        if (images.empty() || images.size() != composition.layers.size() || images.size() > INT_MAX) return false;
+        for (size_t i = 0; i < images.size(); ++i)
+        {
+            const auto &image = images[i];
+            if (composition.layers[i].name.empty() || !image.pixels || !image.width || !image.height ||
+                image.width > INT_MAX || image.height > INT_MAX || image.channels.empty() || image.channels.size() > 255)
+                return false;
+        }
+        return true;
+    }
+
+    template <class Params>
+    static bool save_layers(const acul::string &path, Params &params)
+    {
+        constexpr bool exr = std::is_same_v<Params, openexr::params>;
+        const auto &images = params.images;
+        const auto &composition = *params.composition;
+        if (!valid_layers(composition, images))
+        {
+            params.error = "Invalid image layer composition";
+            return false;
+        }
+        acul::vector<OIIO::ImageSpec> specs;
+        int width = 0, height = 0;
+        for (size_t i = 0; i < images.size(); ++i)
+        {
+            const auto &image = images[i];
+            const auto &name = composition.layers[i].name;
+            const auto fmt = image.format;
+            const bool integer = fmt.type == ::umbf::image_type::uint &&
+                (fmt.bytes_per_channel == 4 || (!exr && (fmt.bytes_per_channel == 1 || fmt.bytes_per_channel == 2)));
+            if (!integer && !(fmt.type == ::umbf::image_type::sfloat &&
+                              (fmt.bytes_per_channel == 2 || fmt.bytes_per_channel == 4)))
+            {
+                params.error = "Unsupported native layer format";
+                return false;
+            }
+            specs.emplace_back(image.width, image.height, image.channels.size(), umbf_format_to_oiio(fmt));
+            auto &spec = specs.back();
+            width = std::max(width, spec.width);
+            height = std::max(height, spec.height);
+            spec.attribute("compression", params.compression.c_str());
+            if constexpr (exr)
+            {
+                spec.attribute("oiio:subimagename", name.c_str());
+                spec.channelnames.clear();
+                for (const auto &channel : image.channels) spec.channelnames.emplace_back(channel.c_str());
+            }
+            else
+            {
+                spec.attribute("ImageDescription", name.c_str());
+                spec.attribute("tiff:half", 1);
+                spec.attribute("tiff:bigtiff", params.force_big_tiff);
+                spec.attribute("tiff:zipquality", params.zipquality);
+                if (params.unassociated_alpha) spec.attribute("oiio:UnassociatedAlpha", 1);
+            }
+        }
+        if constexpr (exr)
+            for (auto &spec : specs)
+            {
+                spec.full_width = width;
+                spec.full_height = height;
+            }
+        auto out = OIIO::ImageOutput::create(path.c_str());
+        if (!out)
+        {
+            params.error = OIIO::geterror().c_str();
+            return false;
+        }
+        if (!out->open(path.c_str(), static_cast<int>(specs.size()), specs.data())) return oiio_error(params, out.get());
+        for (size_t i = 0; i < images.size(); ++i)
+        {
+            if (i && !out->open(path.c_str(), specs[i], OIIO::ImageOutput::AppendSubimage))
+                return oiio_error(params, out.get());
+            if (!out->write_image(specs[i].format, images[i].pixels)) return oiio_error(params, out.get());
+        }
+        return out->close() || oiio_error(params, out.get());
+    }
+
     bool openexr::save(const acul::string &path, params &op, u8 dst_bit)
     {
+        if (op.composition) return save_layers(path, op);
         ACUL_ASSERT(dst_bit == 2 || dst_bit == 4);
         acul::vector<acul::unique_ptr<void>> tmp;
         acul::vector<void *> pixels;
@@ -252,6 +335,7 @@ namespace aecl::image
 
     bool tiff::save(const acul::string &path, params &tp, u8 dst_bit)
     {
+        if (tp.composition) return save_layers(path, tp);
         acul::vector<acul::unique_ptr<void>> tmp;
         acul::vector<void *> pixels;
         pixels.reserve(tp.images.size());
@@ -310,6 +394,33 @@ namespace aecl::image
         if (!out->open(c_path, spec) || !out->write_image(OIIO::TypeDesc::UINT8, pixels))
             return oiio_error(wp, out.get());
         return out->close();
+    }
+
+    bool umbf::save(const acul::string &path, ::umbf::image_layer_composition &composition,
+                    acul::vector<::umbf::image2d> &images, int compression)
+    {
+        if (!valid_layers(composition, images)) return false;
+        ::umbf::write_descriptor asset;
+        ::umbf::header header{};
+        header.vendor_sign = UMBF_VENDOR_ID;
+        header.vendor_version = header.spec_version = UMBF_VERSION;
+        header.type_sign = ::umbf::sign_block::format::image;
+        if (!::umbf::create_write_descriptor(header, asset, compression).success()) return false;
+        asset.default_segment_signature = compression > 0 ? UMBF_SEGMENT_COMPRESSED : UMBF_SEGMENT_RAW;
+        for (const auto &image : images)
+            if (image.tag) return false;
+        // Input can come from another file with a different physical order.
+        // Generate file-local references without mutating its directory.
+        ::umbf::image_layer_composition directory;
+        directory.layers.reserve(images.size());
+        for (u32 i = 0; i < images.size(); ++i)
+            directory.layers.push_back({composition.layers[i].name, i + 1});
+        if (!::umbf::add_block(asset, &directory)) return false;
+        // Let add_block start a separate, independently decodable segment for each layer.
+        if (compression > 0) asset.default_segment_signature = UMBF_SEGMENT_COMPRESSED_IMAGE;
+        for (auto &image : images)
+            if (!::umbf::add_block(asset, &image)) return false;
+        return ::umbf::save_file(asset, path);
     }
 
     bool umbf::save(const acul::string &path, params &up)

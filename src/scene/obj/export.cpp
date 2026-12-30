@@ -1,4 +1,5 @@
 #include <acul/algorithm.hpp>
+#include <algorithm>
 #include <acul/io/fs/file.hpp>
 #include <acul/memory/shared_ptr.hpp>
 #include <acul/string/utils.hpp>
@@ -165,11 +166,22 @@ namespace aecl::scene::obj
         }
         umbf::image2d *image = nullptr;
         umbf::target *target = nullptr;
-        for (const auto &block : textures[texture_id].blocks)
+        const auto &blocks = textures[texture_id].blocks;
+        const auto *composition = static_cast<const umbf::image_layer_composition *>(
+            umbf::find_block(blocks, umbf::sign_block::image_layer_composition));
+        size_t layers = 0;
+        for (const auto &block : blocks)
         {
             if (!block) continue;
             if (block->signature() == umbf::sign_block::image)
             {
+                // MTL can reference one texture. Use the primary layer of named UMIA images.
+                if (composition)
+                {
+                    if (block->tag) continue;
+                    ++layers;
+                    if (image) continue;
+                }
                 if (image)
                 {
                     _error = "multiple image blocks: prepare a single image for OBJ export";
@@ -186,6 +198,11 @@ namespace aecl::scene::obj
                 }
                 target = static_cast<umbf::target *>(block.get());
             }
+        }
+        if (composition && (!layers || composition->layers.size() != layers))
+        {
+            _error = "Invalid image layer composition";
+            return false;
         }
         const auto output_dir = acul::path(path).parent_path();
         const auto texture_dir = output_dir / "tex";
@@ -270,41 +287,52 @@ namespace aecl::scene::obj
     static void write_default_material(acul::stringstream &os, bool use_pbr)
     {
         os << "\nnewmtl default\n";
-        write_vec3_as_rgb(os, "ka", {1, 1, 1});
-        write_vec3_as_rgb(os, "kd", {1, 1, 1});
-        write_vec3_as_rgb(os, "ks", {1, 1, 1});
-        write_number(os, "ns", 80);
+        write_vec3_as_rgb(os, "Ka", {1, 1, 1});
+        write_vec3_as_rgb(os, "Kd", {1, 1, 1});
+        write_vec3_as_rgb(os, "Ks", {1, 1, 1});
+        write_number(os, "Ns", 80);
         if (use_pbr)
         {
-            write_number(os, "pr", 0.33);
-            write_number(os, "pm", 1);
+            write_number(os, "Pr", 0.33);
+            write_number(os, "Pm", 0);
         }
-        write_number(os, "illum", 7);
+        write_number(os, "illum", 2);
     }
 
     bool exporter::write_material(const umbf::material_binding *material_info, const umbf::material *material,
                                   acul::stringstream &os)
     {
         os << "\nnewmtl " << material_info->name << "\n";
-        write_vec3_as_rgb(os, "ka", {1, 1, 1});
+        write_vec3_as_rgb(os, "Ka", {1, 1, 1});
         if (!material)
         {
             _error = "material target must be resolved before OBJ export";
             return false;
         }
-        write_vec3_as_rgb(os, "kd", material->albedo.rgb);
+        write_vec3_as_rgb(os, "Kd", material->albedo.rgb);
         if (material->albedo.textured)
         {
             if (!write_texture(os, "map_Kd", material->albedo.texture_id)) return false;
         }
-        write_vec3_as_rgb(os, "ks", {1, 1, 1});
-        write_number(os, "ns", 80);
+        write_vec3_as_rgb(os, "Ks", material->specular_color * material->specular_weight);
+        write_vec3_as_rgb(os, "Ke", material->emission);
+        const float rough = std::clamp(material->roughness, 0.001f, 1.f);
+        write_number(os, "Ns", std::min(1000.f, 2.f / (rough * rough) - 2.f));
+        write_number(os, "Ni", material->ior);
+        const bool glass = material->transmission > 0.f;
+        write_number(os, "d", glass ? 1.f - material->transmission : material->opacity);
+        write_number(os, "illum", glass ? 7 : 2);
+        if (material->emission_texture >= 0 && !write_texture(os, "map_Ke", material->emission_texture)) return false;
         if (material_policy == export_material_policy::pbr)
         {
-            write_number(os, "pr", 0.33);
-            write_number(os, "pm", 1);
+            write_number(os, "Pr", material->roughness);
+            write_number(os, "Pm", material->metallic);
+            write_number(os, "Pc", material->coat_weight);
+            write_number(os, "Pcr", material->coat_roughness);
+            const auto &sheen = material->sheen_color;
+            write_number(os, "Ps", std::max({sheen.x, sheen.y, sheen.z}));
+            if (material->normal_texture >= 0 && !write_texture(os, "norm", material->normal_texture)) return false;
         }
-        write_number(os, "illum", 7);
         return true;
     }
 

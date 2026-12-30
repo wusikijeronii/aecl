@@ -1,6 +1,7 @@
 #pragma once
 
 #include <aecl/symbol_export.h>
+#include <acul/hash/hashmap.hpp>
 #include <umbf/ext/image/image.hpp>
 #include "format.hpp"
 
@@ -111,6 +112,8 @@ namespace aecl::image
         struct params : oiio_params
         {
             const acul::vector<umbf::image2d> &images;
+            // Named layers keep their native channel formats instead of the legacy global bit depth.
+            const ::umbf::image_layer_composition *composition = nullptr;
             /*
              * the image comression. can be the one of:
              * "none", "rle", "zip", "zips", "piz", "pxr24", "b44", "b44a",
@@ -136,6 +139,9 @@ namespace aecl::image
         };
 
         AECL_EXPORT bool save(const acul::string &path, params &op, u8 dst_bit);
+        // Single-part EXR with named channels, mixed native types and shared string attributes.
+        AECL_EXPORT bool save_channels(const acul::string &path, params &op, const acul::string &view,
+                                       const acul::hashmap<acul::string, acul::string> &attributes);
     } // namespace openexr
     namespace png
     {
@@ -233,6 +239,7 @@ namespace aecl::image
         struct params : oiio_params
         {
             acul::vector<umbf::image2d> images;
+            const ::umbf::image_layer_composition *composition = nullptr;
             bool unassociated_alpha;
             bool dither;
             /* an integer representing the quality level for ZIP compression.
@@ -300,6 +307,8 @@ namespace aecl::image
         };
 
         AECL_EXPORT bool save(const acul::string &path, params &up);
+        AECL_EXPORT bool save(const acul::string &path, ::umbf::image_layer_composition &composition,
+                              acul::vector<::umbf::image2d> &images, int compression = 5);
     } // namespace umbf
 
     inline bool is_image_equals(const ::umbf::image2d &image, ::umbf::image_format dst_format, size_t dst_channels)
