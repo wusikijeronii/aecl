@@ -1,3 +1,4 @@
+#include <OpenImageIO/filesystem.h>
 #include <acul/cstddef.hpp>
 #include <acul/io/path.hpp>
 #include <acul/memory/unique_ptr.hpp>
@@ -10,8 +11,24 @@ namespace aecl::image
 {
     bool oiio_loader::load(const acul::string &path, acul::vector<umbf::image2d> &images)
     {
+        return read(OIIO::ImageInput::open(path.c_str()), images);
+    }
+
+    bool oiio_loader::load_from_memory(const acul::string &name, umbf::byte_view bytes,
+                                       acul::vector<umbf::image2d> &images)
+    {
+        if (!bytes.data || !bytes.size || bytes.size > SIZE_MAX)
+        {
+            _error = "invalid image buffer";
+            return false;
+        }
+        OIIO::Filesystem::IOMemReader reader(bytes.data, static_cast<size_t>(bytes.size));
+        return read(OIIO::ImageInput::open(name.c_str(), nullptr, &reader), images);
+    }
+
+    bool oiio_loader::read(OIIO::ImageInput::unique_ptr inp, acul::vector<umbf::image2d> &images)
+    {
         _error.clear();
-        auto inp = OIIO::ImageInput::open(path.c_str());
         if (!inp)
         {
             _error = OIIO::geterror().c_str();
@@ -62,13 +79,23 @@ namespace aecl::image
     bool umbf_loader::load(const acul::string &path, acul::vector<umbf::image2d> &images)
     {
         umbf::read_descriptor asset;
-        auto res = umbf::create_read_descriptor(path, asset);
+        return read(asset, umbf::create_read_descriptor(path, asset), images);
+    }
+
+    bool umbf_loader::load_from_memory(const acul::string &, umbf::byte_view bytes, acul::vector<umbf::image2d> &images)
+    {
+        umbf::read_descriptor asset;
+        return read(asset, umbf::create_read_descriptor(bytes, asset), images);
+    }
+
+    bool umbf_loader::read(umbf::read_descriptor &asset, acul::op_result res, acul::vector<umbf::image2d> &images)
+    {
+        _error.clear();
         if (!res.success())
         {
             _error = acul::format("failed to load file. error code: 0x%016" PRIx64, static_cast<u64>(res));
             return false;
         }
-        _checksum = asset.file->checksum;
         acul::unique_ptr<umbf::image2d> image;
         for (auto block = asset.begin(); block != asset.end(); ++block)
         {

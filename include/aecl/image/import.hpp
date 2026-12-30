@@ -26,6 +26,10 @@ namespace aecl::image
          */
         virtual bool load(const acul::string &path, acul::vector<::umbf::image2d> &images) = 0;
 
+        // name is a format hint. The encoded bytes are borrowed for this call only.
+        virtual bool load_from_memory(const acul::string &name, ::umbf::byte_view bytes,
+                                      acul::vector<::umbf::image2d> &images) = 0;
+
         const acul::string &error() const { return _error; }
 
     protected:
@@ -46,8 +50,14 @@ namespace aecl::image
          */
         virtual bool load(const acul::string &path, acul::vector<::umbf::image2d> &images) override;
 
+        bool load_from_memory(const acul::string &name, ::umbf::byte_view bytes,
+                              acul::vector<::umbf::image2d> &images) override;
+
     protected:
         format _format;
+
+    private:
+        bool read(OIIO::ImageInput::unique_ptr inp, acul::vector<::umbf::image2d> &images);
     };
 
     class bmp_loader final : public oiio_loader
@@ -174,8 +184,11 @@ namespace aecl::image
          */
         virtual bool load(const acul::string &path, acul::vector<::umbf::image2d> &images) override;
 
+        bool load_from_memory(const acul::string &name, ::umbf::byte_view bytes,
+                              acul::vector<::umbf::image2d> &images) override;
+
     private:
-        u32 _checksum = 0;
+        bool read(::umbf::read_descriptor &asset, acul::op_result result, acul::vector<::umbf::image2d> &images);
     };
 
     AECL_EXPORT loader *get_importer_by_path(const acul::string &path);
